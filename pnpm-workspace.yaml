@@ -73,6 +73,11 @@ overrides:
   # zod 3.25.76 (@expo/cli 58.1.13, range ^3.25.76; Expo dev tooling only, schemas of dev-tools plugins and MCP, which use only
   # basic z.object/enum/string/union/array calls): GHSA-mrhx-c7xc-m3w5 is fixed only in 4.6.6. Remove when @expo/cli uses zod >= 4.6.6.
   'zod@3.25.76': 4.6.6
+  # cross-spawn@7.0.6 (via eslint, execa, foreground-child, @expo/spawn-async, @react-native/debugger-shell and the @hey-api
+  # generator; development and build tooling only) carries GHSA-ghv9-86vm-4v8m (Windows batch file argument injection, fixed in
+  # 7.1.0). 7.1.2 also fixes GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f and the batch file path regression of 7.1.0. Remove when
+  # every dependent resolves cross-spawn >= 7.1.2 without this override.
+  'cross-spawn@7.0.6': 7.1.2
 patchedDependencies:
   busboy@1.6.0: patches/busboy@1.6.0.patch
   streamsearch@1.1.0: patches/streamsearch@1.1.0.patch

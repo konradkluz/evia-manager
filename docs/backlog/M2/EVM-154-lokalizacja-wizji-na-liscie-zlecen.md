@@ -84,3 +84,4 @@ Konsultacja `security-engineer` 2026-12-01: brak blokera, wszystkie ryzyka Low.
 - 2026-12-01 — plan gotowy (backend-developer)
 - 2026-12-01 — kontrakt, API i dokumenty gotowe (backend-developer; aneks ADR-0024 do potwierdzenia przez Konrada); panel czeka na `web-developer`
 - 2026-12-01 — panel gotowy (web-developer): lokalizacja w wierszu wizji, testy AC1–AC3 i AC6 (Vitest, Playwright), zrzuty w `docs/ux/reviews/EVM-154/`
+- 2026-12-01 — poprawka po przeglądzie bezpieczeństwa (devops-engineer): OSV GHSA-ghv9-86vm-4v8m — nadpisanie `cross-spawn` 7.0.6 → 7.1.2 (osobny commit, tylko narzędzia deweloperskie i budowania)
