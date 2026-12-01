@@ -48,7 +48,8 @@ test.describe('edit of the data of an order (EVM-035 AC1, AC7, AC8)', () => {
     await expect(page.getByText('Zapisano zmiany zlecenia.')).toBeVisible();
     await expect(page.getByText('Garaż — poprawiony')).toBeVisible();
     await expect(page.getByText('Trasa kabla przez szacht B.')).toBeVisible();
-    await expect(page.getByText('01.12.2026')).toBeVisible();
+    // the value of the row "Planowana data" only: the mock dates the creation "now", which may be the same day
+    await expect(page.locator('dt:text-is("Planowana data") + dd')).toHaveText('01.12.2026');
     const requests = sent(api, 'PATCH');
     expect(requests).toHaveLength(1);
     expect(JSON.parse(requests[0]?.postData ?? '{}')).toMatchObject({
