@@ -9,11 +9,13 @@ import {
   zCreateWorkOrderRequest,
   zCurrentSession,
   zListWorkOrdersQuery,
+  zSiteSurvey,
   zSyncMutation,
   zSyncMutationsResponse,
   zSyncWorkOrder,
   zWorkOrderDetails,
   zWorkOrderListItem,
+  zWorkOrderListSiteSurvey,
 } from '../src/zod.ts';
 
 /**
@@ -25,6 +27,8 @@ import {
 const V7 = '0198b0a0-0000-7000-8000-000000000135';
 const ANY = '0198b0a0-0000-4000-8000-000000000136';
 const SURVEY = { expiresAt: '2027-02-14T08:00:00.000Z', extensionCount: 0, requesterPhone: '+48600700800' };
+/** The mark of the row of the list and of the search (EVM-154 AC2): the deadline and the extensions only. */
+const ROW_SURVEY = { expiresAt: SURVEY.expiresAt, extensionCount: SURVEY.extensionCount };
 const NEW_SITE = {
   id: V7,
   siteType: 'single_family_house',
@@ -158,8 +162,49 @@ describe('EVM-135 AC5 AC6 an order without a customer on the phone, in the detai
       coordinator: null,
       createdAt: details.createdAt,
     };
-    expect(zWorkOrderListItem.safeParse({ ...item, customer: null, site: null, siteSurvey: SURVEY }).success).toBe(true);
+    expect(zWorkOrderListItem.safeParse({ ...item, customer: null, site: null, siteSurvey: ROW_SURVEY }).success).toBe(true);
     expect(zWorkOrderListItem.safeParse({ ...item, siteSurvey: null }).success).toBe(true);
+  });
+});
+
+describe('EVM-154 AC2 the row of the list and of the search holds no phone of the requester', () => {
+  const row = {
+    id: V7,
+    number: 'ZL-2026-0154',
+    title: 'Wizja lokalna',
+    status: 'quoting',
+    coordinator: null,
+    createdAt: '2026-11-16T08:00:00.000Z',
+    customer: null,
+    site: { id: ANY, siteType: 'single_family_house', city: 'Fikcyjnowo', street: 'ul. Fikcyjna', buildingNumber: '1' },
+  };
+
+  it('EVM-154 AC2 a row has the address and the narrow mark; a phone (or any other field) never leaves the parser of the answer', () => {
+    const parsed = zWorkOrderListItem.parse({ ...row, siteSurvey: { ...SURVEY, postalCode: '00-001' } });
+    expect(parsed.siteSurvey).toStrictEqual(ROW_SURVEY);
+    expect(parsed.site).toStrictEqual(row.site);
+    expect(Object.keys(zWorkOrderListSiteSurvey.shape).sort()).toEqual(['expiresAt', 'extensionCount']);
+    expect(zWorkOrderListSiteSurvey.safeParse({ expiresAt: ROW_SURVEY.expiresAt }).success).toBe(false);
+  });
+
+  it('EVM-154 AC2 the contract closes the mark of the row: a row with requesterPhone is outside the schema of the list and of the search', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const bundle = JSON.parse(await readFile(new URL('../dist/openapi.json', import.meta.url), 'utf8')) as {
+      components: { schemas: Record<string, { additionalProperties?: boolean; properties: Record<string, unknown>; required: string[] }> };
+    };
+    const schemas = bundle.components.schemas;
+    expect(schemas['WorkOrderListSiteSurvey']).toMatchObject({ additionalProperties: false, required: ['expiresAt', 'extensionCount'] });
+    expect(Object.keys(schemas['WorkOrderListSiteSurvey']?.properties ?? {}).sort()).toEqual(['expiresAt', 'extensionCount']);
+    const mark = JSON.stringify(schemas['WorkOrderListItem']?.properties['siteSurvey']);
+    expect(mark).toContain('#/components/schemas/WorkOrderListSiteSurvey');
+    expect(schemas['SiteSurvey']?.required ?? []).toContain('requesterPhone');
+  });
+
+  it('EVM-154 AC2 the detail and the synchronisation keep their mark with the phone', () => {
+    expect(zSiteSurvey.safeParse(SURVEY).success).toBe(true);
+    expect(zSiteSurvey.safeParse(ROW_SURVEY).success).toBe(false);
+    expect(zWorkOrderDetails.shape.siteSurvey.safeParse(ROW_SURVEY).success).toBe(false);
+    expect(zSyncWorkOrder.safeParse({ ...syncOrder, siteSurvey: ROW_SURVEY }).success).toBe(false);
   });
 });
 

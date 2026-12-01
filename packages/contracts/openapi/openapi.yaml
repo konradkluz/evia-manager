@@ -437,6 +437,8 @@ components:
       $ref: components/work-orders.yaml#/WorkOrderListItem
     WorkOrderList:
       $ref: components/work-orders.yaml#/WorkOrderList
+    WorkOrderListSiteSurvey:
+      $ref: components/work-orders.yaml#/WorkOrderListSiteSurvey
     WorkOrderCustomer:
       $ref: components/work-orders.yaml#/WorkOrderCustomer
     ScopeItem:

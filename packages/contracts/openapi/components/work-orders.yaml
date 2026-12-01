@@ -32,8 +32,8 @@ SiteSurvey:
   description: >-
     Wizja lokalna (EVM-135, ADR-0024): zlecenie bez klienta w statusie „Wycena” (później „Wstrzymane” albo „Anulowane”) z terminem
     wygaśnięcia. Obiekt jest tylko przy OTWARTEJ wizji; po przypisaniu klienta zlecenie jest zwykłym zleceniem (`siteSurvey: null`).
-    Telefon zamawiającego to dane osobowe (DO-K): tylko w szczegółach i na liście dla Administratora i Edytora, nigdy w adresie, logach
-    i powiadomieniach. Adres lokalizacji wizji nie występuje na liście (tylko w szczegółach).
+    Telefon zamawiającego to dane osobowe (DO-K): w panelu tylko w szczegółach (Administrator i Edytor) oraz w synchronizacji telefonu,
+    nigdy w adresie, logach i powiadomieniach. Lista i wyszukiwanie mają węższy obiekt `WorkOrderListSiteSurvey` bez telefonu (EVM-154).
   required: [expiresAt, extensionCount, requesterPhone]
   additionalProperties: false
   properties:
@@ -54,6 +54,24 @@ SiteSurvey:
           pattern: '^\+[1-9][0-9]{7,14}$'
           maxLength: 16
         - type: 'null'
+WorkOrderListSiteSurvey:
+  type: object
+  description: >-
+    Wizja lokalna w wierszu listy i wyszukiwania zleceń w panelu (EVM-154): tylko termin wygaśnięcia i liczba przedłużeń. Telefonu
+    zamawiającego w wierszu nie ma (jest w szczegółach zlecenia — `SiteSurvey`).
+  required: [expiresAt, extensionCount]
+  additionalProperties: false
+  properties:
+    expiresAt:
+      type: string
+      format: date-time
+      description: Termin wygaśnięcia (UTC; utworzenie + 90 dni, przedłużenie o 90 dni — EVM-140); po nim wizję usuwa zadanie EVM-139.
+      maxLength: 40
+    extensionCount:
+      type: integer
+      description: Liczba przedłużeń terminu (0–2).
+      minimum: 0
+      maximum: 2
 SiteSurveyExtensionReason:
   type: string
   description: >-
@@ -281,8 +299,9 @@ WorkOrderListItem:
     site:
       description: >-
         Lokalizacja zlecenia (EVM-072; tylko do odczytu): miasto, ulica i numer budynku — bez kodu pocztowego, numeru lokalu i
-        miejsca postojowego (SR-DATA-03). `null`, gdy zlecenie nie ma lokalizacji albo lokalizacja jest niewidoczna, oraz zawsze
-        dla otwartej wizji lokalnej (adres wizji tylko w szczegółach — EVM-135, ADR-0024 pkt 2).
+        miejsca postojowego (SR-DATA-03). Tak samo dla otwartej, także odrzuconej (anulowanej, jeszcze nieusuniętej) wizji lokalnej
+        (EVM-154). `null`, gdy zlecenie nie ma lokalizacji albo lokalizacja jest niewidoczna lub usunięta, oraz zawsze dla wizji
+        w widoku `view=deleted`.
       oneOf:
         - $ref: '#/WorkOrderListSite'
         - type: 'null'
@@ -290,9 +309,9 @@ WorkOrderListItem:
       readOnly: true
       description: >-
         Wizja lokalna (EVM-135; tylko do odczytu): obiekt przy otwartej wizji (etykieta „Wizja lokalna”; `customer` jest wtedy `null`),
-        `null` przy zwykłym zleceniu.
+        `null` przy zwykłym zleceniu i w widoku `view=deleted`. Bez telefonu zamawiającego (EVM-154).
       oneOf:
-        - $ref: '#/SiteSurvey'
+        - $ref: '#/WorkOrderListSiteSurvey'
         - type: 'null'
     payment:
       readOnly: true
