@@ -34,11 +34,10 @@ export interface WorkOrderListRef {
   readonly siteSurvey?: boolean;
 }
 
-/** An open site survey as the list shows it (EVM-135 AC6): never the address. */
+/** The mark of an open site survey on the list (EVM-135 AC6): never the phone of the requester (EVM-154); the address comes from `sites`. */
 export interface SiteSurveyRef {
   readonly expiresAt: Date;
   readonly extensionCount: number;
-  readonly requesterPhone: string | null;
 }
 
 /** A soft deleted order as the view "Usunięte" shows it (EVM-060): the title and the version a restoration needs (`If-Match`). */
@@ -79,8 +78,8 @@ export interface WorkOrderDirectory {
    */
   refsOf(tx: Kysely<Database>, principal: Principal, ids: readonly string[]): Promise<ReadonlyMap<string, WorkOrderListRef>>;
   /**
-   * The open site surveys among `ids` that the caller may see (EVM-135 AC6; ONE query, the read policy in it): the deadline, the extensions and the phone of the
-   * requester for the mark of the list - never the address. An ordinary order or one the caller may not see is absent.
+   * The open site surveys among `ids` that the caller may see (EVM-135 AC6; ONE query, the read policy in it): the deadline and the extensions for the mark of
+   * the list - never the phone of the requester (EVM-154) and no address. An ordinary order or one the caller may not see is absent.
    */
   siteSurveysOf(tx: Kysely<Database>, principal: Principal, ids: readonly string[]): Promise<ReadonlyMap<string, SiteSurveyRef>>;
 }

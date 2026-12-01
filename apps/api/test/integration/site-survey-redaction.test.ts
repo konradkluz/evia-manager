@@ -1,9 +1,10 @@
 /**
- * The address of a site survey and the phone of its requester stay out of everything but the detail (EVM-135 AC8; ADR-0024 pt 7; W5; SR-LOG-02, SR-DATA-03):
+ * The address of a site survey and the phone of its requester stay out of everything but the answers meant to show them (EVM-135 AC8, EVM-154 AC6; ADR-0024 pt 7; SR-LOG-02, SR-DATA-03):
+ * the address is on the detail and (EVM-154) on the row of the list and of the search; the phone is on the detail and in the synchronisation only.
  * after the creation from the phone and from the panel, the reads (the list, the detail, the search), the synchronisation (the changes and the snapshot), a
  * medium from the phone and the refusals (validation, an existing identifier, a missing site, the limit), neither the log, the audit trail, `sync.change_log`,
- * the security alerts, the e-mail outbox, the metrics, the files of the media, the answers of the refusals, the answer of the list nor the search text of the
- * order holds them. Synthetic data only: the address and the numbers are invented.
+ * the security alerts, the e-mail outbox, the metrics, the files of the media nor the answers of the refusals hold them; the search text of the order holds no
+ * phone. Synthetic data only: the address and the numbers are invented.
  */
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -27,6 +28,7 @@ const SECRETS = [STREET, 'Tajemnicza', CITY, POSTAL, BUILDING, PHONE, PHONE_E164
 let current: IdentityApp;
 const refusals: unknown[] = [];
 let listBody: unknown;
+let searchBody: unknown;
 let surveyFromPhone = '';
 let surveyFromPanel = '';
 
@@ -102,6 +104,15 @@ beforeAll(async () => {
   listBody = list.body;
   expect((await account.panel.get(`/api/v1/work-orders/${surveyFromPanel}`)).status).toBe(200);
   expect((await account.panel.post('/api/v1/work-orders/search', { query: 'Wizja lokalna' })).status).toBe(200);
+  // EVM-154 AC6: the search by the street of the surveys, and its refusals
+  const found = await account.panel.post('/api/v1/work-orders/search', { query: 'Tajemnicza' });
+  expect(found.status).toBe(200);
+  searchBody = found.body;
+  for (const body of [{ query: `${STREET} ${'x'.repeat(100)}` }, { query: STREET, sort: 'siteSurveyExpiresAt' }]) {
+    const refused = await account.panel.post('/api/v1/work-orders/search', body);
+    expect(refused.status).toBe(400);
+    refusals.push(refused.body);
+  }
 
   // the synchronisation: the changes and the snapshot of the survey
   await drain(phone);
@@ -139,10 +150,14 @@ describe('the address and the phone stay out (EVM-135 AC8; W5)', () => {
     for (const secret of [...SECRETS, '81 31 35', '81 32 46']) expect(text, secret).not.toContain(secret);
   });
 
-  it('EVM-135 AC8 W5 the answer of the list names the surveys by their number and mark - never their address', () => {
-    const text = JSON.stringify(listBody);
-    expect(text).toContain(surveyFromPanel);
-    for (const secret of [STREET, CITY, POSTAL, BUILDING]) expect(text, secret).not.toContain(secret);
+  it('EVM-154 AC2 AC6 the answers of the list and of the search show the street, the city and the building number of a survey - never the postal code or a phone', () => {
+    for (const [name, body] of Object.entries({ list: listBody, search: searchBody })) {
+      const text = JSON.stringify(body);
+      expect(text, name).toContain(surveyFromPanel);
+      for (const shown of [STREET, CITY, BUILDING]) expect(text, `${name}: ${shown}`).toContain(shown);
+      for (const secret of [POSTAL, PHONE, PHONE_E164, '600813135', PANEL_PHONE, PANEL_PHONE_E164, '600813246', 'requesterPhone'])
+        expect(text, `${name}: ${secret}`).not.toContain(secret);
+    }
   });
 
   it('EVM-135 AC8 the search text of the orders holds no phone of the requester, and the search by that phone finds nothing', async () => {

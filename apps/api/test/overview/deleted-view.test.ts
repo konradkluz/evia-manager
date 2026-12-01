@@ -47,7 +47,9 @@ function row(overrides: Partial<WorkOrderRow> = {}): WorkOrderRow {
   };
 }
 
-function pages(options: { hidden?: readonly string[] } = {}) {
+type LinesOf = (db: unknown, principal: unknown, ids: readonly string[]) => Promise<ReadonlyMap<string, unknown>>;
+
+function pages(options: { hidden?: readonly string[]; linesOf?: LinesOf } = {}) {
   const calls: string[] = [];
   const after = vi.fn();
   const afterDistinct = vi.fn(() => Promise.resolve());
@@ -73,10 +75,10 @@ function pages(options: { hidden?: readonly string[] } = {}) {
     new CursorCodec(Buffer.alloc(32, 7), new FixedClock(`${TODAY}T08:00:00.000Z`)),
     bulkRead,
     { displayNamesOf: empty } as never,
-    { titlesOf, deletedRefsOf } as never,
+    { titlesOf, deletedRefsOf, siteSurveysOf: empty } as never,
     { namesOf: empty, kindsOf: empty },
     { displayNamesOf: empty } as never,
-    { linesOf: empty } as never,
+    { linesOf: options.linesOf ?? empty } as never,
     { paymentTotalsOf },
     () => true,
     new FixedClock(`${TODAY}T08:00:00.000Z`),
@@ -87,6 +89,51 @@ function pages(options: { hidden?: readonly string[] } = {}) {
 
 beforeEach(() => {
   reader.mockReset();
+});
+
+describe('the location of a site survey in the view "Usunięte" (EVM-154 AC4; ASVS V8.2.2)', () => {
+  const SURVEY_SITE = '0198b0a0-0000-7000-8000-000000000154';
+  const SHARED_SITE = '0198b0a0-0000-7000-8000-000000000155';
+  const line = (id: string) => ({
+    id,
+    siteType: 'single_family_house' as const,
+    city: 'Fikcyjnowo',
+    street: 'ul. Fikcyjna',
+    buildingNumber: '1',
+  });
+  const survey = () =>
+    row({ deletedAt: DELETED_AT, status: 'cancelled', siteSurveyExpiresAt: new Date('2027-02-14T08:00:00.000Z'), siteId: SURVEY_SITE });
+
+  it('EVM-154 AC4 the location of a deleted survey is not looked up, and it is not shown when an ordinary order of the page uses the same one', async () => {
+    // the lookup answers with every location, as if another order had asked for it
+    const linesOf = vi.fn<LinesOf>(() => Promise.resolve(new Map([SURVEY_SITE, SHARED_SITE].map((id) => [id, line(id)]))));
+    const { service } = pages({ linesOf });
+    reader.mockResolvedValue([
+      survey(),
+      row({ deletedAt: DELETED_AT, siteSurveyExpiresAt: new Date('2027-02-14T08:00:00.000Z'), siteId: SHARED_SITE }),
+      row({ deletedAt: DELETED_AT, siteId: SHARED_SITE }),
+    ]);
+    const list = new ListWorkOrdersService(service, { before: () => Promise.resolve() } as unknown as BulkReadControl);
+    const page = await list.list(principal({ role: 'administrator' }), { view: 'deleted' }, context);
+    expect(linesOf).toHaveBeenCalledOnce();
+    expect(linesOf.mock.calls[0]?.[2]).toEqual([SHARED_SITE]);
+    expect(page.items.map((item) => item.site)).toEqual([null, null, line(SHARED_SITE)]);
+    expect(page.items.map((item) => item.siteSurvey)).toEqual([null, null, null]);
+  });
+
+  it('EVM-154 AC1 AC2 in every other view the locations of surveys and ordinary orders are asked for in ONE lookup', async () => {
+    const linesOf = vi.fn<LinesOf>((_db, _principal, ids) => Promise.resolve(new Map(ids.map((id) => [id, line(id)]))));
+    const { service } = pages({ linesOf });
+    reader.mockResolvedValue([
+      row({ siteSurveyExpiresAt: new Date('2027-02-14T08:00:00.000Z'), siteId: SURVEY_SITE }),
+      row({ siteId: SHARED_SITE }),
+    ]);
+    const list = new ListWorkOrdersService(service, { before: () => Promise.resolve() } as unknown as BulkReadControl);
+    const page = await list.list(principal({ role: 'editor' }), {}, context);
+    expect(linesOf).toHaveBeenCalledOnce();
+    expect(linesOf.mock.calls[0]?.[2]).toEqual([SURVEY_SITE, SHARED_SITE]);
+    expect(page.items.map((item) => item.site)).toEqual([line(SURVEY_SITE), line(SHARED_SITE)]);
+  });
 });
 
 describe('the view "Usunięte" in code (EVM-060 AC4; ADR-0017; SR-AUTHZ-02, SR-API-02; ASVS V8.2.2, V2.4.1)', () => {
