@@ -88,3 +88,4 @@ Konsultacja `security-engineer` 2026-12-01: brak blokera, wszystkie ryzyka Low.
 - 2026-12-01 — QA i przeglądy (code-reviewer, security-engineer, ux-designer): approve; nity: kreski „Czekamy na”/„Płatność” na kartach compact (backlog), zrzuty EVM-154 powstają ze specyfikacji EVM-138 (kopie plików); 5 niestabilnych testów Firefox w web-e2e-linux (przeszły przy ponowieniu) do obserwacji w nightly
 - 2026-12-01 — weryfikacja Tech Leada: `backend-install`, `pnpm run gate` (74/74), `docs:check` (0 błędów), `web-e2e-linux` (1585 passed, 5 flaky, 22 skipped) zielone; status `in-review`
 - 2026-12-01 — Koszt: ścieżka `pelna`, 12 agentów, ok. 1,52 mln tokenów podagentów, 396 wywołań narzędzi, ok. 256 min, 2 rundy, wykonawcy `sonnet`, plik historyjki 9 KB; kwoty w $ brak (nieodczytywalne), więc bez porównania z baseline EVM-013 i celem $30
+- 2026-12-01 — demo: Konrad akceptuje (Akceptuję) i potwierdza wyjątek od /api/v2 w aneksie ADR-0024; push i PR po zamknięciu sesji VM

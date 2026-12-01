@@ -101,4 +101,4 @@ Kolejność: 1 → (2 ∥ 3 ∥ 5) → 4 → 6; 7 w dowolnym torze. Włączenie 
 - **Wyjątek od zasady „zmiana łamiąca = ADR i `/api/v2`”** — zmiana zostaje w `/api/v1`, bo: (1) obie operacje mają `channels: [web]` — token mobilny dostaje `403`; (2) `WorkOrderList` zwracają tylko te dwie operacje, a synchronizacja ma własny schemat, więc aplikacja (lista z lokalnej repliki) go nie czyta; (3) panel nie waliduje odpowiedzi schematem i telefon czyta tylko ze szczegółów zlecenia; (4) w oknie mieszanych wersji (`evia-web` i `evia-api` to osobne obrazy) oba kierunki są nieszkodliwe: stary panel z nowym API nie czytał telefonu z wiersza, nowy panel ze starym API pokaże „Brak lokalizacji”.
 - **Warunek:** otwarcie którejkolwiek z tych operacji dla kanału `mobile` wymaga nowej oceny kompatybilności.
 - **Baseline kontraktu** przesunięty poleceniem `baseline:update -- --allow-breaking ADR-0024` (dwie zmiany `composition-changed`: `siteSurvey` w odpowiedzi `listWorkOrders` i `searchWorkOrders`). Wyjątek nie jest ogólną regułą (`api-guidelines.md` bez zmian).
-- Do potwierdzenia przez Konrada razem z akceptacją EVM-154.
+- **Potwierdzone przez Konrada 2026-12-01** (akceptacja EVM-154).
