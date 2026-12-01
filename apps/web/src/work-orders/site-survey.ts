@@ -1,4 +1,4 @@
-import type { SiteSurvey } from '@evia/contracts';
+import type { WorkOrderListSiteSurvey } from '@evia/contracts';
 import { pluralForm } from './order-form.ts';
 import { todayWarsaw } from './transition-actions.ts';
 
@@ -6,10 +6,13 @@ import { todayWarsaw } from './transition-actions.ts';
  * Logic of the site survey ("Wizja lokalna", ADR-0024, EVM-138): an order without a customer with a deadline of expiry. A survey is
  * recognised by `siteSurvey !== null` (never by the missing customer alone). The marks "Wizja lokalna" and "Odrzucona" are computed,
  * not statuses of the model (styleguide § 4.4).
+ *
+ * The functions need only what a row of the list carries (`WorkOrderListSiteSurvey`: the deadline and the number of extensions,
+ * EVM-154); the phone of the requester exists on the details alone and is read from them directly.
  */
 export interface SurveyOrder {
   readonly status: string;
-  readonly siteSurvey?: SiteSurvey | null | undefined;
+  readonly siteSurvey?: WorkOrderListSiteSurvey | null | undefined;
 }
 
 /** From this many days or fewer the deadline is a warning (the same limit as "Wygasające wizje" and the reminder e-mail). */
@@ -22,7 +25,7 @@ export const SURVEY_EXTENSIONS_MAX = 2;
 export const SURVEY_EXTENSION_DAYS = 90;
 
 /** An open survey (also a rejected one: `cancelled` keeps the marker until the deletion). */
-export const isSurvey = (order: SurveyOrder): order is SurveyOrder & { readonly siteSurvey: SiteSurvey } =>
+export const isSurvey = (order: SurveyOrder): order is SurveyOrder & { readonly siteSurvey: WorkOrderListSiteSurvey } =>
   order.siteSurvey !== null && order.siteSurvey !== undefined;
 
 /** A survey the office rejected: the status "Anulowane" with the marker still set. */
@@ -68,7 +71,7 @@ export interface Expiry {
   readonly warning: boolean;
 }
 
-export function expiryOf(survey: Pick<SiteSurvey, 'expiresAt'>, nowMs: number): Expiry {
+export function expiryOf(survey: Pick<WorkOrderListSiteSurvey, 'expiresAt'>, nowMs: number): Expiry {
   const days = daysLeft(survey.expiresAt, nowMs);
   return { kind: days < 0 ? 'passed' : days === 0 ? 'today' : 'days', days, warning: days <= SURVEY_WARNING_DAYS };
 }

@@ -36,14 +36,34 @@ function base(index: number, over: Partial<WorkOrderListItem> = {}): WorkOrderLi
   };
 }
 
-/** A survey of the list: no customer and no site (the API hides them), a deadline `iso`, the status "Wycena" or "Anulowane". */
+/**
+ * The location of the surveys (EVM-154). It deliberately carries more than the contract allows in a row (postal code, apartment,
+ * parking spot): the panel must not show any of it.
+ */
+const SURVEY_SITE = {
+  id: '01968f3e-0000-7000-8000-00000000cccc',
+  siteType: 'multi_family_garage' as const,
+  street: 'ul. Wizyjna',
+  buildingNumber: '3',
+  city: 'Gdańsk',
+  postalCode: '80-001',
+  apartmentNumber: '12B',
+  parkingSpotNumber: 'MP-77',
+};
+/** What a row of a survey never shows: the postal code, the apartment, the parking spot and the phone of the requester. */
+const NEVER_IN_A_ROW = /80-001|12B|MP-77|\+48|600 ?000/;
+
+/**
+ * A survey of the list: no customer, a location, a deadline `iso`, the status "Wycena" or "Anulowane". The phone of the requester is
+ * not part of the row (EVM-154); the fake carries it anyway so that a panel which read it would be seen.
+ */
 const survey = (index: number, expiresAt: string, over: Partial<WorkOrderListItem> = {}): WorkOrderListItem =>
   base(index, {
     title: 'Wizja lokalna',
     status: 'quoting',
     customer: null,
-    site: null,
-    siteSurvey: { expiresAt, extensionCount: 0, requesterPhone: '+48600000002' },
+    site: SURVEY_SITE,
+    siteSurvey: { expiresAt, extensionCount: 0, ...{ requesterPhone: '+48600000002' } },
     ...over,
   });
 
@@ -110,7 +130,7 @@ afterEach(() => {
 });
 
 describe('W-10 the rows of site surveys (EVM-138 AC1)', () => {
-  it('EVM-138 AC1 a survey is marked "Wizja lokalna" and has "Brak klienta" with an icon and text, and no address; an order stays as it was', async () => {
+  it('EVM-138 AC1, EVM-154 AC1 a survey is marked "Wizja lokalna" and has "Brak klienta" with an icon and text, and its location; an order stays as it was', async () => {
     await renderPanel(PATH, listApi([SOON, ORDER]));
     const grid = await table();
     const own = within(grid)
@@ -119,8 +139,8 @@ describe('W-10 the rows of site surveys (EVM-138 AC1)', () => {
     expect(own.querySelector('svg.lucide-binoculars')).not.toBeNull();
     expect(within(own).getAllByText('Brak klienta').length).toBeGreaterThan(0);
     expect(own.querySelector('svg.lucide-user-x')).not.toBeNull();
-    // no address and no phone anywhere in the row
-    expect(own.textContent).not.toMatch(/ul\. Testowa|Warszawa|00-001|\+48|600 ?000/);
+    expect(own.textContent).toContain('ul. Wizyjna 3');
+    expect(own.textContent).not.toMatch(NEVER_IN_A_ROW);
     const plain = within(grid)
       .getByRole('link', { name: /ZL-2026-0001/ })
       .closest('tr') as HTMLElement;
@@ -154,19 +174,76 @@ describe('W-10 the rows of site surveys (EVM-138 AC1)', () => {
     expect(within(row).getByText('Usunięcie za 9 dni').parentElement?.className).not.toContain('text-text-warning');
   });
 
-  it('EVM-138 AC1 the name of the row: number, title, no customer, status and deadline — without the address and the phone', async () => {
+  it('EVM-154 AC1 the location of a survey is in the same three places as of an order: under "Brak klienta", in the column "Lokalizacja" and in the lines of the first cell', async () => {
+    await renderPanel(PATH, listApi([SOON, ORDER]));
+    const row = (await rowFor('ZL-2026-0049')).closest('tr') as HTMLElement;
+    const [order, customer, site] = within(row).getAllByRole('cell') as [HTMLElement, HTMLElement, HTMLElement];
+    // below `expanded`: the first cell (and the card)
+    const line = within(order).getByText('ul. Wizyjna 3, Gdańsk');
+    expect(line.parentElement?.className).toContain('expanded:hidden');
+    expect(within(line.parentElement as HTMLElement).getByText('Brak klienta')).toBeTruthy();
+    // from `expanded`: the second line under "Brak klienta", gone on `wide`
+    expect(within(customer).getByText('Brak klienta')).toBeTruthy();
+    expect(within(customer).getByText('ul. Wizyjna 3, Gdańsk').className).toContain('wide:hidden');
+    // on `wide`: the column of its own, the street and under it the city
+    expect(within(site).getByText('ul. Wizyjna 3')).toBeTruthy();
+    expect(within(site).getByText('Gdańsk').className).toContain('text-text-secondary');
+    expect(within(site).queryByText('Brak lokalizacji')).toBeNull();
+    expect(row.textContent).not.toMatch(NEVER_IN_A_ROW);
+  });
+
+  it('EVM-138 AC1, EVM-154 AC1 the name of the row: number, title, no customer, the location, status and deadline — without the postal code, the apartment, the spot and the phone', async () => {
     await renderPanel(PATH, listApi([SOON]));
     const link = await rowFor('ZL-2026-0049');
     const name = link.getAttribute('aria-label') ?? '';
-    expect(name).toMatch(/^ZL-2026-0049, Wizja lokalna, brak klienta, status: Wycena, /);
+    expect(name).toMatch(/^ZL-2026-0049, Wizja lokalna, brak klienta, ul\. Wizyjna 3, Gdańsk, status: Wycena, /);
     expect(name).toContain('wygasa za 12 dni, dnia 11.02.2027');
-    expect(name).not.toMatch(/ul\. Testowa|Warszawa|00-001|\+48|600 ?000/);
+    expect(name).not.toMatch(NEVER_IN_A_ROW);
   });
 
-  it('EVM-138 AC1 a title that does not say it still gets the mark in the name of the row; the columns of stages and payments are "—" with a name', async () => {
+  it.each([null, undefined])(
+    'EVM-154 AC2 a survey whose location is hidden or removed (site %s): "—" with "Brak lokalizacji" in the column and no location in the name',
+    async (site) => {
+      const hidden: WorkOrderListItem = { ...SOON, site: null };
+      if (site === undefined) delete hidden.site;
+      await renderPanel(PATH, listApi([hidden]));
+      const link = await rowFor('ZL-2026-0049');
+      expect(link.getAttribute('aria-label') ?? '').toMatch(/^ZL-2026-0049, Wizja lokalna, brak klienta, status: Wycena, /);
+      const cells = within(link.closest('tr') as HTMLElement).getAllByRole('cell');
+      const column = cells[2] as HTMLElement;
+      expect(within(column).getByText('Brak lokalizacji')).toBeTruthy();
+      expect(column.querySelector('[aria-hidden="true"]')?.textContent).toBe('—');
+      expect((link.closest('tr') as HTMLElement).textContent).not.toContain('Gdańsk');
+    },
+  );
+
+  it('EVM-154 AC3 a rejected survey shows the location with "Odrzucona" and the day of the removal', async () => {
+    await renderPanel(PATH, listApi([REJECTED]));
+    const link = await rowFor('ZL-2026-0047');
+    const row = link.closest('tr') as HTMLElement;
+    expect(within(row).getByText('Odrzucona')).toBeTruthy();
+    expect(within(row).getByText('Usunięcie za 9 dni')).toBeTruthy();
+    expect(within(row).getByText('ul. Wizyjna 3')).toBeTruthy();
+    expect(link.getAttribute('aria-label') ?? '').toMatch(
+      /^ZL-2026-0047, Wizja lokalna, odrzucona, brak klienta, ul\. Wizyjna 3, Gdańsk, /,
+    );
+  });
+
+  it.each([
+    ['"Tylko wizje"', `${PATH}?siteSurvey=only`],
+    ['"Wygasające wizje"', `${PATH}?view=expiring_site_surveys`],
+  ])('EVM-154 AC1 the location stays with %s', async (_label, address) => {
+    await renderPanel(address, listApi([SOON, FAR, ORDER]));
+    const link = await rowFor('ZL-2026-0049');
+    expect(link.getAttribute('aria-label') ?? '').toContain('ul. Wizyjna 3, Gdańsk');
+  });
+
+  it('EVM-138 AC1, EVM-154 AC1 a title that does not say it still gets the mark in the name of the row; the columns of stages and payments are "—" with a name', async () => {
     await renderPanel(PATH, listApi([survey(44, '2027-04-20T10:00:00.000Z', { title: 'Oględziny garażu' })]));
     const link = await rowFor('ZL-2026-0044');
-    expect(link.getAttribute('aria-label') ?? '').toMatch(/^ZL-2026-0044, Oględziny garażu, wizja lokalna, brak klienta, status: /);
+    expect(link.getAttribute('aria-label') ?? '').toMatch(
+      /^ZL-2026-0044, Oględziny garażu, wizja lokalna, brak klienta, ul\. Wizyjna 3, Gdańsk, status: /,
+    );
     const row = link.closest('tr') as HTMLElement;
     expect(within(row).getByText('Wizja lokalna nie ma etapów')).toBeTruthy();
     expect(within(row).getByText('Wizja lokalna nie ma transz')).toBeTruthy();
@@ -226,6 +303,8 @@ describe('W-10 the filters "Wizje lokalne" (EVM-138 AC1)', () => {
       .getAllByRole('link')
       .map((link) => /ZL-2026-\d{4}/.exec(link.getAttribute('aria-label') ?? '')?.[0]);
     expect(numbers.slice(0, 3)).toEqual(['ZL-2026-0047', 'ZL-2026-0049', 'ZL-2026-0046']);
+    // EVM-154 AC1: sorted by the deadline the rows carry the location too
+    expect((await rowFor('ZL-2026-0047')).getAttribute('aria-label') ?? '').toContain('ul. Wizyjna 3, Gdańsk');
     // back to every order: the sort that the API would refuse (400 on /sort) is not sent
     await userEvent.click(screen.getByRole('radio', { name: 'Wszystkie zlecenia' }));
     await waitFor(() => {
@@ -357,11 +436,14 @@ describe('W-10 the search finds a survey (EVM-138 AC1)', () => {
       [SEARCH]: () => json(200, { items: SEARCH_ROWS, nextCursor: null }),
     });
 
-  it('EVM-138 AC1 a phrase of an address goes in the body of the search (never the address of the page) and a survey is found; "Tylko wizje" keeps the surveys among the results', async () => {
+  it('EVM-138 AC1, EVM-154 AC1, AC6 a phrase of an address goes in the body of the search (never the address of the page) and a survey is found with its location; "Tylko wizje" keeps the surveys among the results', async () => {
     const api = searchApi();
     const { history } = await renderPanel(PATH, api);
     await userEvent.type(await screen.findByRole('searchbox', { name: 'Szukaj: numer, tytuł, klient, adres…' }), 'testowa');
-    expect(await within(await table()).findByRole('link', { name: /ZL-2026-0049/ })).toBeTruthy();
+    const found = await within(await table()).findByRole('link', { name: /ZL-2026-0049/ });
+    expect(found.getAttribute('aria-label') ?? '').toContain('ul. Wizyjna 3, Gdańsk');
+    expect(found.getAttribute('href')).not.toMatch(/Wizyjna|Gda/);
+    expect(document.title).not.toMatch(/Wizyjna|Gdańsk/);
     const body = parseBody(api.calls(SEARCH).at(-1)?.body ?? '') as Record<string, unknown>;
     expect(body['query']).toBe('testowa');
     expect(body).not.toHaveProperty('siteSurvey');
