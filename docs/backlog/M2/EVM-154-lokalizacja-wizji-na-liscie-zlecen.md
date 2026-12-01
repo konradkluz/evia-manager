@@ -4,7 +4,7 @@ title: "Lista zleceń w panelu: lokalizacja otwartej wizji lokalnej"
 type: story
 milestone: M2
 epic: E15 Wizja lokalna
-status: in-progress
+status: in-review
 priority: P2
 path: pelna             # dane osobowe (adres) w nowym miejscu, zmiana przyjętej kontroli (TM-150)
 owner: backend-developer
@@ -85,3 +85,6 @@ Konsultacja `security-engineer` 2026-12-01: brak blokera, wszystkie ryzyka Low.
 - 2026-12-01 — kontrakt, API i dokumenty gotowe (backend-developer; aneks ADR-0024 do potwierdzenia przez Konrada); panel czeka na `web-developer`
 - 2026-12-01 — panel gotowy (web-developer): lokalizacja w wierszu wizji, testy AC1–AC3 i AC6 (Vitest, Playwright), zrzuty w `docs/ux/reviews/EVM-154/`
 - 2026-12-01 — poprawka po przeglądzie bezpieczeństwa (devops-engineer): OSV GHSA-ghv9-86vm-4v8m — nadpisanie `cross-spawn` 7.0.6 → 7.1.2 (osobny commit, tylko narzędzia deweloperskie i budowania)
+- 2026-12-01 — QA i przeglądy (code-reviewer, security-engineer, ux-designer): approve; nity: kreski „Czekamy na”/„Płatność” na kartach compact (backlog), zrzuty EVM-154 powstają ze specyfikacji EVM-138 (kopie plików); 5 niestabilnych testów Firefox w web-e2e-linux (przeszły przy ponowieniu) do obserwacji w nightly
+- 2026-12-01 — weryfikacja Tech Leada: `backend-install`, `pnpm run gate` (74/74), `docs:check` (0 błędów), `web-e2e-linux` (1585 passed, 5 flaky, 22 skipped) zielone; status `in-review`
+- 2026-12-01 — Koszt: ścieżka `pelna`, 12 agentów, ok. 1,52 mln tokenów podagentów, 396 wywołań narzędzi, ok. 256 min, 2 rundy, wykonawcy `sonnet`, plik historyjki 9 KB; kwoty w $ brak (nieodczytywalne), więc bez porównania z baseline EVM-013 i celem $30
