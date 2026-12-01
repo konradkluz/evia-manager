@@ -83,3 +83,4 @@ Konsultacja `security-engineer` 2026-12-01: brak blokera, wszystkie ryzyka Low.
 - 2026-12-01 — start realizacji (/deliver): gałąź `feature/EVM-154-lokalizacja-wizji-na-liscie` (razem z dokumentacją EVM-153), ścieżka `pelna`, status `in-progress`
 - 2026-12-01 — plan gotowy (backend-developer)
 - 2026-12-01 — kontrakt, API i dokumenty gotowe (backend-developer; aneks ADR-0024 do potwierdzenia przez Konrada); panel czeka na `web-developer`
+- 2026-12-01 — panel gotowy (web-developer): lokalizacja w wierszu wizji, testy AC1–AC3 i AC6 (Vitest, Playwright), zrzuty w `docs/ux/reviews/EVM-154/`
