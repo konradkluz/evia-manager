@@ -184,6 +184,24 @@ describe('the row of a survey on the list and in the search (EVM-154 AC2; SR-DAT
     }
   });
 
+  it('EVM-154 AC1 AC2 AC5 a street and a city with Polish letters come back unchanged, found with and without the diacritics; Read-only finds nothing', async () => {
+    const siteId = await insertSite(current.database.admin, { street: 'ul. Źródlana Łąkowa', city: 'Gęślikowo', buildingNumber: '7Ż' });
+    const number = numberOf(2026, 1549);
+    const extra = await insertWorkOrders(current.database.admin, [{ number, siteId, siteSurveyExpiresAt: inDays(current, 30) }]);
+    await rebuildProjection(current.database.admin, [extra.get(number) ?? '']);
+    const editor = (await signIn()).panel;
+    const readOnly = (await signIn('read_only')).panel;
+    for (const query of ['Źródlana Łąkowa', 'zrodlana lakowa', 'GĘŚLIKOWO']) {
+      const found = await search(editor, { query });
+      expect(itemOf([found], number).site, query).toMatchObject({
+        street: 'ul. Źródlana Łąkowa',
+        city: 'Gęślikowo',
+        buildingNumber: '7Ż',
+      });
+      expect(await search(readOnly, { query }), query).toStrictEqual({ items: [], nextCursor: null });
+    }
+  });
+
   it('EVM-154 AC2 a survey with a location that is deleted has an empty site; an ordinary order is unchanged', async () => {
     const { panel } = await signIn();
     const pages = [await list(panel, '?limit=100')];

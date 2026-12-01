@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { violations } from './axe.ts';
 import { expect, test } from './fixtures.ts';
-import { deadlineIn, SURVEY_NUMBER, SURVEY_PATH, surveyListRow } from './mock-site-surveys.ts';
+import { deadlineIn, SURVEY_NUMBER, SURVEY_PATH, SURVEY_ROW_SITE, surveyListRow } from './mock-site-surveys.ts';
 
 // axe-core is injected as a script, which the strict CSP rightly blocks — only this spec bypasses it.
 test.use({ bypassCSP: true, baseURL: 'http://localhost:4173', session: 'active' });
@@ -200,6 +200,28 @@ test.describe('accessibility of the site surveys in W-10, with colour contrast (
       api.surveyRows = [surveyListRow(2049, 80)];
       await page.goto('/work-orders?view=expiring_site_surveys');
       await expect(page.getByRole('heading', { name: 'Żadna wizja nie wygasa w ciągu 15 dni.' })).toBeVisible();
+      expect(await violations(page)).toEqual([]);
+    });
+  }
+
+  // the widths of the story: cards, medium, the customer cell and the column "Lokalizacja"
+  for (const width of [360, 768, 1280, 1440]) {
+    test(`EVM-154 AC1 a very long unbroken street and city with Polish letters wrap inside the window at ${String(width)} px and are shown as text`, async ({
+      page,
+      api,
+    }) => {
+      const street = `ul. ${'Źdźbłowa'.repeat(14)}<b>x</b>`;
+      const city = `Łąkowo${'żółć'.repeat(18)}`;
+      api.siteSurveysOn = true;
+      api.surveyRows = [surveyListRow(2050, 12, false, { ...SURVEY_ROW_SITE, street, city, buildingNumber: '120A/122B' })];
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/work-orders');
+      const row = page.getByRole('row').filter({ has: page.getByRole('link', { name: /ZL-2026-2050/ }) });
+      // the markup in the street stays text
+      await expect(row.getByText(/<b>x<\/b> 120A\/122B/).locator('visible=true')).toHaveCount(1);
+      await expect(row.locator('b')).toHaveCount(0);
+      expect(await fitsTheWindow(page, page.getByRole('table', { name: 'Lista zleceń' }))).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
       expect(await violations(page)).toEqual([]);
     });
   }
