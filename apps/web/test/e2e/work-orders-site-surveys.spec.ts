@@ -5,6 +5,7 @@ import { surveyListRow } from './mock-site-surveys.ts';
 // W-10 and the site surveys in a real browser against the synthetic API (EVM-138 AC1, AC6): the marks, "Brak klienta", the deadline with an
 // icon and text, the filters "Wizje lokalne", the view "Wygasające wizje (n)", the sort "Termin wygaśnięcia", the roles. The deadlines are
 // counted from today (the rows are made for "N days from now"). The rules of the server (the filters, the policies) belong to the API tests.
+// EVM-154: the rows of surveys carry the location (the street, the number, the city) at every width and never a phone.
 test.use({ session: 'active' });
 
 /** 12 days (a warning), 80 days, 15 days (the boundary), 16 days (out of the view), a rejected one with 9 days to the deletion. */
@@ -22,7 +23,7 @@ function withSurveys(api: MockApi) {
 const link = (page: import('@playwright/test').Page, number: string) => page.getByRole('link', { name: new RegExp(number) });
 
 test.describe('site surveys in W-10 (EVM-138)', () => {
-  test('EVM-138 AC1 the rows: the mark, "Brak klienta", the deadline with an icon and text, "Odrzucona" with "Usunięcie za 9 dni" — and no address', async ({
+  test('EVM-138 AC1, EVM-154 AC1 AC3 the rows: the mark, "Brak klienta", the location, the deadline with an icon and text, "Odrzucona" with "Usunięcie za 9 dni"', async ({
     page,
     api,
   }) => {
@@ -35,20 +36,60 @@ test.describe('site surveys in W-10 (EVM-138)', () => {
     await expect(soon.locator('svg.lucide-binoculars')).toBeVisible();
     await expect(soon.locator('svg.lucide-triangle-alert')).toBeVisible();
     expect(await link(page, 'ZL-2026-2050').getAttribute('aria-label')).toMatch(
-      /^ZL-2026-2050, Wizja lokalna, brak klienta, status: Wycena, .*wygasa za 12 dni, dnia \d{2}\.\d{2}\.\d{4} — wymaga decyzji$/,
+      /^ZL-2026-2050, Wizja lokalna, brak klienta, ul\. Wizyjna 3, Gdańsk, status: Wycena, .*wygasa za 12 dni, dnia \d{2}\.\d{2}\.\d{4} — wymaga decyzji$/,
     );
     const rejected = page.getByRole('row').filter({ has: link(page, 'ZL-2026-2047') });
     await expect(rejected.getByText('Odrzucona')).toBeVisible();
     await expect(rejected.getByText('Usunięcie za 9 dni', { exact: true })).toBeVisible();
+    await expect(rejected.getByText(/ul\. Wizyjna 3/).locator('visible=true')).toHaveCount(1);
+    expect(await link(page, 'ZL-2026-2047').getAttribute('aria-label')).toContain('ul. Wizyjna 3, Gdańsk');
     await expect(
       page
         .getByRole('row')
         .filter({ has: link(page, 'ZL-2026-2049') })
         .getByText('Wygasa za 80 dni', { exact: true }),
     ).toBeVisible();
-    // the phone of the requester is in the data of the list, never on the screen or in the address
+    // the row has no phone of the requester and nothing of the address goes to the address of the page or the title of the tab (EVM-154 AC6)
     await expect(page.getByText(/600 000 002|\+48/)).toHaveCount(0);
-    expect(page.url()).not.toContain('600');
+    expect(page.url()).not.toMatch(/600|Wizyjna|Gda/);
+    await expect(page).not.toHaveTitle(/Wizyjna|Gdańsk/);
+  });
+
+  // The breakpoints of the panel: compact (cards), medium, expanded (the customer cell) and wide (the column "Lokalizacja").
+  for (const width of [360, 768, 1280, 1440]) {
+    test(`EVM-154 AC1 AC2 at ${String(width)} px the location of a survey is seen once, a survey without it shows none ("—" in the column from wide)`, async ({
+      page,
+      api,
+    }) => {
+      api.siteSurveysOn = true;
+      api.surveyRows = [surveyListRow(2050, SOON), surveyListRow(2049, 80, false, null)];
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/work-orders');
+      const located = page.getByRole('row').filter({ has: link(page, 'ZL-2026-2050') });
+      await expect(located.getByText(/ul\. Wizyjna 3/).locator('visible=true')).toHaveCount(1);
+      await expect(located.getByText(/Gdańsk/).locator('visible=true')).toHaveCount(1);
+      await expect(link(page, 'ZL-2026-2050')).toHaveAttribute('aria-label', /brak klienta, ul\. Wizyjna 3, Gdańsk, status: /);
+      const bare = page.getByRole('row').filter({ has: link(page, 'ZL-2026-2049') });
+      await expect(bare.getByText(/Wizyjna|Gdańsk/)).toHaveCount(0);
+      await expect(bare.getByText('Brak lokalizacji')).toHaveCount(1);
+      // the column of its own exists from `wide` only
+      await expect(page.getByRole('columnheader', { name: 'Lokalizacja' })).toHaveCount(width >= 1440 ? 1 : 0);
+      await expect(page.getByText(/\+48|600 000 002/)).toHaveCount(0);
+    });
+  }
+
+  test('EVM-154 AC1 AC6 the search by the street finds the survey with its location; the street is not in the address of the page nor the title of the tab', async ({
+    page,
+    api,
+  }) => {
+    withSurveys(api);
+    await page.goto('/work-orders');
+    await page.getByRole('searchbox', { name: 'Szukaj: numer, tytuł, klient, adres…' }).fill('Wizyjna');
+    await expect.poll(() => api.seen.some((entry) => entry.url.endsWith('/api/v1/work-orders/search'))).toBe(true);
+    await expect(link(page, 'ZL-2026-2050')).toHaveAttribute('aria-label', /ul\. Wizyjna 3, Gdańsk/);
+    expect(page.url()).not.toContain('Wizyjna');
+    await expect(page).not.toHaveTitle(/Wizyjna|Gdańsk/);
+    expect(api.seen.filter((entry) => entry.url.includes('Wizyjna'))).toEqual([]);
   });
 
   test('EVM-138 AC1 "Tylko wizje" and "Bez wizji" (the radio group, the arrows), the address carries siteSurvey, "Usuń filtr" clears it', async ({
