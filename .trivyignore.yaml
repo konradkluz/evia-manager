@@ -239,12 +239,12 @@ vulnerabilities:
   # EVM-154 (RR-105 update 2026-12-02, to be reviewed by security-engineer and accepted by Konrad): Alpine 3.24.4 packages of the PULLED edge image infra-caddy
   # (caddy:2.11.9-alpine of 2026-11-13, built on alpine:3.24.4 of 2026-11-08): libssl3/libcrypto3 3.5.9-r0 (CVE-2026-124709, CVE-2026-107494; fixed in 3.5.9-r2 and 3.5.10-r0)
   # and busybox/busybox-binsh/ssl_client 1.37.0-r31 (CVE-2026-140044; fixed in 1.37.0-r32). No official image carries the fixes (checked 2026-12-02). Caddy is a static Go
-  # binary (it does not load libssl3/libcrypto3), the image runs no shell on request data; the image is replaced with the first upstream digest, never patched in place.
+  # binary that does not load libssl3/libcrypto3 (HTTP/3 is quic-go, only 443/tcp is published); the container runs /usr/bin/caddy of the upstream image as root with cap_add NET_BIND_SERVICE, read_only and no-new-privileges (infra/runtime/compose.infra.yaml); the image is replaced with the first upstream digest, never patched in place.
   # evia-web (built by the project) carries the fixed packages instead (infra/images/web/Dockerfile, stage apk-fix) — no exception there. Remove with the first
   # upstream caddy digest that has the fixes (the nightly image-digests job finds it) — at the latest on expiry (14 days).
   - id: CVE-2026-124709
     purls: ['pkg:apk/alpine/libssl3@3.5.9-r0?arch=aarch64&distro=3.24.4']
-    statement: &caddy-libssl 'High in libssl3/libcrypto3 3.5.9-r0 of caddy:2.11.9-alpine (alpine 3.24.4); no official image with the fix (3.5.9-r2 or newer) yet (caddy:2.11.9-alpine of 2026-11-13, alpine:3.24.4 of 2026-11-08), the image is pulled unchanged and replaced, never patched in place; Caddy is a static Go binary that does not load the C libraries; reachability to be assessed by security-engineer (RR-105), hence the short 14-day term · owner: security-engineer · EVM-154'
+    statement: &caddy-libssl 'High in libssl3/libcrypto3 3.5.9-r0 of caddy:2.11.9-alpine (alpine 3.24.4); no official image with the fix (3.5.9-r2 or newer) yet (caddy:2.11.9-alpine of 2026-11-13, alpine:3.24.4 of 2026-11-08), the image is pulled unchanged and replaced, never patched in place; reachability assessed by security-engineer 2026-12-02 (RR-105): both CVEs are an OpenSSL QUIC DoS, Caddy is a static Go binary that does not load libssl3 (HTTP/3 is quic-go, only 443/tcp is published) — not reachable; hence the short 14-day term · owner: security-engineer · EVM-154'
     expired_at: 2026-12-16
   - id: CVE-2026-124709
     purls: ['pkg:apk/alpine/libcrypto3@3.5.9-r0?arch=aarch64&distro=3.24.4']
@@ -260,7 +260,7 @@ vulnerabilities:
     expired_at: 2026-12-16
   - id: CVE-2026-140044
     purls: ['pkg:apk/alpine/busybox@1.37.0-r31?arch=aarch64&distro=3.24.4']
-    statement: &caddy-busybox 'High in busybox/busybox-binsh/ssl_client 1.37.0-r31 of caddy:2.11.9-alpine (alpine 3.24.4); no official image with 1.37.0-r32 yet, the image is pulled unchanged and replaced, never patched in place; the container runs only /usr/local/bin/caddy (read-only, cap_drop ALL, no shell on request data); reachability to be assessed by security-engineer (RR-105), hence the short 14-day term · owner: security-engineer · EVM-154'
+    statement: &caddy-busybox 'High in busybox/busybox-binsh/ssl_client 1.37.0-r31 of caddy:2.11.9-alpine (alpine 3.24.4); no official image with 1.37.0-r32 yet, the image is pulled unchanged and replaced, never patched in place; the container runs /usr/bin/caddy of the upstream image as root with cap_add NET_BIND_SERVICE, read_only, no-new-privileges; reachability assessed by security-engineer 2026-12-02 (RR-105): CVE-2026-140044 concerns busybox-extras-openrc (OpenRC httpd without a document directory) — the container has no OpenRC and no busybox-extras, the only exec is `caddy reload` in deploy.sh:235 without a shell; ssl_client is a client without QUIC used only by busybox wget — not reachable; hence the short 14-day term · owner: security-engineer · EVM-154'
     expired_at: 2026-12-16
   - id: CVE-2026-140044
     purls: ['pkg:apk/alpine/busybox-binsh@1.37.0-r31?arch=aarch64&distro=3.24.4']

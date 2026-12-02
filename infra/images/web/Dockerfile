@@ -49,14 +49,25 @@ RUN cp /tmp/caddy-orig /tmp/caddy && chmod 0555 /tmp/caddy
 # High; 1.37.0-r32). Caddy is a static Go binary, so the libraries are only scanned, never loaded. The stage runs apk natively on
 # $BUILDPLATFORM against a copy of the apk state of the Caddy image (`--root`, `--no-scripts`: no emulation, the final stage only
 # copies files) and installs the packages of the TARGET architecture (/etc/apk/arch) at exact versions. An empty value or a version
-# the repository no longer serves fails the build (fail-closed); bump it in a PR (Renovate or by hand). Drop this stage, the COPY
+# the repository no longer serves fails the build (fail-closed); bump it in a PR by hand (the Renovate custom managers do not cover infra/images). Drop this stage, the COPY
 # lines of the final stage that name it and the exception in .trivyignore.yaml when the base image carries the fixes.
 FROM --platform=$BUILDPLATFORM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS apk-fix
 ARG LIBSSL_VERSION=3.5.10-r0
 ARG BUSYBOX_VERSION=1.37.0-r32
 COPY --from=caddy-src /etc/apk /target/etc/apk
 COPY --from=caddy-src /lib/apk /target/lib/apk
-RUN test -n "${LIBSSL_VERSION}" && test -n "${BUSYBOX_VERSION}"  && apk --root /target --no-scripts --no-cache add "libssl3=${LIBSSL_VERSION}" "libcrypto3=${LIBSSL_VERSION}"     "busybox=${BUSYBOX_VERSION}" "busybox-binsh=${BUSYBOX_VERSION}" "ssl_client=${BUSYBOX_VERSION}"  && apk --root /target info -v | grep -qx "libssl3-${LIBSSL_VERSION}"  && apk --root /target info -v | grep -qx "libcrypto3-${LIBSSL_VERSION}"  && apk --root /target info -v | grep -qx "busybox-${BUSYBOX_VERSION}"  && apk --root /target info -v | grep -qx "ssl_client-${BUSYBOX_VERSION}"
+RUN test -n "${LIBSSL_VERSION}" && test -n "${BUSYBOX_VERSION}" \
+ && apk --root /target info -v | sort > /tmp/before \
+ && apk --root /target --no-scripts --no-cache add "libssl3=${LIBSSL_VERSION}" "libcrypto3=${LIBSSL_VERSION}" \
+    "busybox=${BUSYBOX_VERSION}" "busybox-binsh=${BUSYBOX_VERSION}" "ssl_client=${BUSYBOX_VERSION}" \
+ && apk --root /target info -v | sort > /tmp/after \
+ && diff /tmp/before /tmp/after | sed -n 's/^[<>] //p' | sed 's/-[0-9].*$//' | sort -u > /tmp/changed \
+ && ! grep -vxE 'busybox|busybox-binsh|libcrypto3|libssl3|ssl_client' /tmp/changed \
+ && grep -qx "libssl3-${LIBSSL_VERSION}" /tmp/after \
+ && grep -qx "libcrypto3-${LIBSSL_VERSION}" /tmp/after \
+ && grep -qx "busybox-${BUSYBOX_VERSION}" /tmp/after \
+ && grep -qx "busybox-binsh-${BUSYBOX_VERSION}" /tmp/after \
+ && grep -qx "ssl_client-${BUSYBOX_VERSION}" /tmp/after
 
 FROM caddy-src AS runtime
 

@@ -190,8 +190,8 @@ overrides:
   undici@8.11.2: 8.12.3
   zod@3.25.76: 4.6.6
   cross-spawn@7.0.6: 7.1.2
-  ws@7.5.13: 7.5.14
-  ws@8.22.0: 8.23.1
+  ws@>=7.0.0 <7.5.14: 7.5.14
+  ws@>=8.0.0 <8.23.0: 8.23.1
 
 patchedDependencies:
   busboy@1.6.0: 7e3962db7da481bb1048a03752a5a5b57312f0facdf8296dc3267f423316715f

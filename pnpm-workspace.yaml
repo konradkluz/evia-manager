@@ -78,11 +78,11 @@ overrides:
   # 7.1.0). 7.1.2 also fixes GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f and the batch file path regression of 7.1.0. Remove when
   # every dependent resolves cross-spawn >= 7.1.2 without this override.
   'cross-spawn@7.0.6': 7.1.2
-  # ws@7.5.13 and ws@8.22.0 (via @react-native/dev-middleware and expo; development tooling of the mobile app only) carry
+  # ws < 7.5.14 (7.5.13) and 8.x < 8.23.0 (8.22.0) (via @react-native/dev-middleware and expo; development tooling of the mobile app only) carry
   # GHSA-37g9-w4hg-h9qr, fixed in 7.5.14 and 8.23.0. 8.23.1 is the latest release of the 8.x line. Remove when every dependent
   # resolves ws >= 7.5.14 (7.x) or >= 8.23.0 (8.x) without these overrides.
-  'ws@7.5.13': 7.5.14
-  'ws@8.22.0': 8.23.1
+  'ws@>=7.0.0 <7.5.14': 7.5.14
+  'ws@>=8.0.0 <8.23.0': 8.23.1
 patchedDependencies:
   busboy@1.6.0: patches/busboy@1.6.0.patch
   streamsearch@1.1.0: patches/streamsearch@1.1.0.patch
