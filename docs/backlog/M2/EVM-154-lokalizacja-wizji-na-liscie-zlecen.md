@@ -89,3 +89,4 @@ Konsultacja `security-engineer` 2026-12-01: brak blokera, wszystkie ryzyka Low.
 - 2026-12-01 — weryfikacja Tech Leada: `backend-install`, `pnpm run gate` (74/74), `docs:check` (0 błędów), `web-e2e-linux` (1585 passed, 5 flaky, 22 skipped) zielone; status `in-review`
 - 2026-12-01 — Koszt: ścieżka `pelna`, 12 agentów, ok. 1,52 mln tokenów podagentów, 396 wywołań narzędzi, ok. 256 min, 2 rundy, wykonawcy `sonnet`, plik historyjki 9 KB; kwoty w $ brak (nieodczytywalne), więc bez porównania z baseline EVM-013 i celem $30
 - 2026-12-01 — demo: Konrad akceptuje (Akceptuję) i potwierdza wyjątek od /api/v2 w aneksie ADR-0024; push i PR po zamknięciu sesji VM
+- 2026-12-02 — poprawka CI PR #176 (devops-engineer): OSV GHSA-37g9-w4hg-h9qr — nadpisania `ws` 7.5.13 → 7.5.14 i 8.22.0 → 8.23.1 (osobny commit, tylko narzędzia deweloperskie aplikacji mobilnej); `backend-install` i `node tools/scan/cli.mjs security` zielone
