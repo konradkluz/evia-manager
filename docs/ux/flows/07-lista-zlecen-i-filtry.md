@@ -24,7 +24,7 @@ flowchart TD
 ```
 
 ## W-10 Lista zleceń
-> **Wizja lokalna (E15, EVM-138):** oznaczenie i termin w wierszu, filtry „Wizje lokalne” (Tylko wizje / Bez wizji) i widok „Wygasające wizje” — [17 — wizja lokalna](17-wizja-lokalna.md#w-10-lista-zleceń--wizje-evm-138-ac1).
+> **Wizja lokalna (E15, EVM-138):** oznaczenie i termin w wierszu, lokalizacja jak w zwykłym zleceniu (EVM-154; w widoku „Usunięte” wizja bez lokalizacji), filtry „Wizje lokalne” (Tylko wizje / Bez wizji) i widok „Wygasające wizje” — [17 — wizja lokalna](17-wizja-lokalna.md#w-10-lista-zleceń--wizje-evm-138-ac1).
 - **Cel:** od razu zobaczyć, co wymaga działania — gdzie czekamy (zwłaszcza na OSD dłużej niż X dni), co jest po terminie i co nieopłacone — i przejść do zlecenia.
 - **Główna akcja:** wybór zlecenia (cały wiersz jest linkiem); akcja główna strony — „Nowe zlecenie” (A, E).
 - **Hierarchia treści:** 1) tytuł „Zlecenia” + „Nowe zlecenie”; 2) zapisane widoki; 3) pasek filtrów z wyszukiwaniem i aktywnymi chipami; 4) licznik wyników; 5) tabela z kolumnami priorytetowymi; 6) paginacja.

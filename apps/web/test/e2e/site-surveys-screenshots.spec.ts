@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test as base } from './fixtures.ts';
-import { deadlineIn, SURVEY_NUMBER, SURVEY_PATH, surveyListRow } from './mock-site-surveys.ts';
+import { deadlineIn, SURVEY_NUMBER, SURVEY_PATH, SURVEY_ROW_SITE, surveyListRow } from './mock-site-surveys.ts';
 
 // Screenshots for the UX review of EVM-138 (styleguide § 7.2 pkt 3) — evidence, not visual assertions (ADR-0015).
 // Target: docs/ux/reviews/EVM-138 (PNG ignored by git); run: pnpm --filter @evia/web run e2e:screenshots
@@ -104,7 +104,13 @@ test.describe('UX review screenshots (EVM-138) @screenshots', () => {
     }) => {
       api.siteSurveysOn = true;
       api.workOrders = 3;
-      api.surveyRows = [surveyListRow(2049, 80), surveyListRow(2050, 12), surveyListRow(2051, 15), surveyListRow(2047, 9, true)];
+      // EVM-154: the rows of surveys with their location; one with a long street and one whose location is gone ("Brak lokalizacji")
+      api.surveyRows = [
+        surveyListRow(2049, 80),
+        surveyListRow(2050, 12, false, { ...SURVEY_ROW_SITE, street: 'ul. Generała Władysława Andersa', buildingNumber: '120A' }),
+        surveyListRow(2051, 15, false, null),
+        surveyListRow(2047, 9, true),
+      ];
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/work-orders');
       await expect(page.getByRole('link', { name: /ZL-2026-2050/ })).toBeVisible();

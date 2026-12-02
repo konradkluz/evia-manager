@@ -1,6 +1,6 @@
 /**
- * The site surveys on the list of work orders (EVM-135 AC6; ADR-0024 pt 2; W5): by default together with the ordinary orders and marked with `siteSurvey`
- * (`customer: null`, `site: null` - the address only in the detail); `siteSurvey=only|exclude`; the sort by the deadline with `only`; the reports
+ * The site surveys on the list of work orders (EVM-135 AC6; ADR-0024 pt 2, changed by EVM-154): by default together with the ordinary orders and marked with `siteSurvey`
+ * (`customer: null`; `site` like an ordinary order, the mark without the phone of the requester); `siteSurvey=only|exclude`; the sort by the deadline with `only`; the reports
  * (`waiting_on_dso_over_14_days`, `overdue_payments`, `unpaid` and the list of unpaid milestones) leave the open surveys out; the projection holds the deadline
  * and `verify` finds no drift. Synthetic data only.
  */
@@ -66,7 +66,7 @@ interface Item {
   readonly number: string;
   readonly customer: unknown;
   readonly site: unknown;
-  readonly siteSurvey?: { expiresAt: string; extensionCount: number; requesterPhone: string | null } | null;
+  readonly siteSurvey?: { expiresAt: string; extensionCount: number } | null;
 }
 const itemsOf = (body: unknown): Item[] => (body as { items: Item[] }).items;
 const numbersOf = (body: unknown): string[] => itemsOf(body).map((item) => item.number);
@@ -74,30 +74,26 @@ const ours = (numbers: readonly string[]): string[] =>
   numbers.filter((number) => [SURVEY_LATE, SURVEY_EARLY, ORDINARY, SURVEY_INVOICED].includes(number));
 
 describe('the site surveys on the list (EVM-135 AC6)', () => {
-  it('EVM-135 AC6 by default the list shows the surveys with the ordinary orders; a survey has siteSurvey, customer null and site null; an ordinary order siteSurvey null', async () => {
+  it('EVM-135 AC6 EVM-154 AC2 by default the list shows the surveys with the ordinary orders; a survey has siteSurvey without a phone, customer null and its site; an ordinary order siteSurvey null', async () => {
     const panel = await signIn();
     const list = await panel.get('/api/v1/work-orders?sort=number');
     expect(list.status).toBe(200);
     expect(ours(numbersOf(list.body))).toEqual([SURVEY_LATE, SURVEY_EARLY, ORDINARY, SURVEY_INVOICED]);
     const byNumber = new Map(itemsOf(list.body).map((item) => [item.number, item]));
-    expect(byNumber.get(SURVEY_EARLY)).toMatchObject({
-      customer: null,
-      site: null,
-      siteSurvey: { expiresAt: EARLY.toISOString(), extensionCount: 1, requesterPhone: PHONE },
-    });
-    expect(byNumber.get(SURVEY_LATE)).toMatchObject({
-      customer: null,
-      site: null,
-      siteSurvey: { expiresAt: LATE.toISOString(), extensionCount: 0, requesterPhone: null },
-    });
+    expect(byNumber.get(SURVEY_EARLY)).toMatchObject({ customer: null, site: { city: CITY, street: STREET } });
+    expect(byNumber.get(SURVEY_EARLY)?.siteSurvey).toStrictEqual({ expiresAt: EARLY.toISOString(), extensionCount: 1 });
+    expect(byNumber.get(SURVEY_LATE)).toMatchObject({ customer: null, site: { city: CITY, street: STREET } });
+    expect(byNumber.get(SURVEY_LATE)?.siteSurvey).toStrictEqual({ expiresAt: LATE.toISOString(), extensionCount: 0 });
     expect(byNumber.get(ORDINARY)).toMatchObject({ siteSurvey: null, site: { city: CITY } });
   });
 
-  it('EVM-135 AC6 W5 the answer of the list holds the address of the ordinary order only - never the address of a survey', async () => {
+  it('EVM-154 AC2 the answer with the surveys only holds their address and never the phone of the requester', async () => {
     const panel = await signIn();
     const only = await panel.get('/api/v1/work-orders?siteSurvey=only');
-    expect(JSON.stringify(only.body)).not.toContain(STREET);
-    expect(JSON.stringify(only.body)).not.toContain(CITY);
+    expect(JSON.stringify(only.body)).toContain(STREET);
+    expect(JSON.stringify(only.body)).toContain(CITY);
+    expect(JSON.stringify(only.body)).not.toContain(PHONE);
+    expect(JSON.stringify(only.body)).not.toContain('requesterPhone');
   });
 
   it('EVM-135 AC6 siteSurvey=only and siteSurvey=exclude; the pages of a cursor keep the filter; a cursor of another filter is 400 invalid_cursor', async () => {

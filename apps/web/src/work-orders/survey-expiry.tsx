@@ -1,4 +1,4 @@
-import type { SiteSurvey } from '@evia/contracts';
+import type { WorkOrderListSiteSurvey } from '@evia/contracts';
 import { CalendarX, StatusBadge, Trash2, TriangleAlert } from '@evia/ui-web';
 import { serverNow } from '../session/server-clock.ts';
 import { useNow } from '../shell/use-now.ts';
@@ -20,7 +20,7 @@ export function SurveyMarks({ rejected }: { readonly rejected: boolean }) {
  * `color.text.secondary`), from 15 days `triangle-alert` + `color.text.warning`, a rejected survey "Usunięcie za 9 dni" (`trash-2`).
  * The accessible name adds the full date ("wygasa za 80 dni, dnia 14.02.2027").
  */
-export function ExpiryLine({ survey, rejected }: { readonly survey: SiteSurvey; readonly rejected: boolean }) {
+export function ExpiryLine({ survey, rejected }: { readonly survey: WorkOrderListSiteSurvey; readonly rejected: boolean }) {
   const now = useNow(60_000);
   const expiry = expiryOf(survey, serverNow(now));
   const Icon = rejected ? Trash2 : expiry.warning ? TriangleAlert : CalendarX;

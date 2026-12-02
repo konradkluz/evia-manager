@@ -563,7 +563,7 @@
             }
           }
         },
-        "description": "Identyfikator zajęty (`id_conflict` — bez żadnych danych istniejącego zasobu), zlecenie jest wizją lokalną bez klienta (`customer_required`, EVM-135: dokumenty — każda kotwica — dopiero po przypisaniu klienta) albo żądanie z tym samym kluczem idempotencji w toku (`idempotency_in_progress`, z `Retry-After`).",
+        "description": "Identyfikator zajęty (`id_conflict` — bez żadnych danych istniejącego zasobu), kotwica lokalizacji albo klienta w wizji lokalnej bez klienta (`customer_required`, EVM-147, ADR-0025: w wizji dokument zlecenia rodzaju Oferta/wycena — tak; kotwica lokalizacji i klienta, płatności i ZIP — po przypisaniu klienta; rodzaj inny niż Oferta/wycena to `400`, nie `409`), odrzucona wizja lokalna (`work_order_closed` — dokumenty odrzuconej wizji są tylko do odczytu do jej usunięcia) albo żądanie z tym samym kluczem idempotencji w toku (`idempotency_in_progress`, z `Retry-After`). Odpowiedź nie podaje statusu zlecenia ani danych klienta.",
         "headers": {
           "Retry-After": {
             "description": "Liczba sekund do ponowienia (tylko `idempotency_in_progress`).",
@@ -574,6 +574,23 @@
             }
           }
         }
+      },
+      "DocumentUpdateConflict": {
+        "content": {
+          "application/problem+json": {
+            "example": {
+              "code": "work_order_closed",
+              "status": 409,
+              "title": "The work order is closed",
+              "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+              "type": "/problems/work_order_closed"
+            },
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        },
+        "description": "Dokument należy do odrzuconej wizji lokalnej (`work_order_closed` — EVM-147, ADR-0025 pkt 5: dokumenty odrzuconej wizji są tylko do odczytu do jej usunięcia; zwykłe zlecenie rozliczone albo anulowane nadal przyjmuje zmianę, PO-8) albo plik dokumentu został trwale usunięty (`file_erased` — rekord zostaje z neutralnym tytułem, nic się do niego nie zapisuje). Odpowiedź nie zawiera danych dokumentu ani statusu zlecenia."
       },
       "ExtendSiteSurveyConflict": {
         "content": {
@@ -779,7 +796,7 @@
             }
           }
         },
-        "description": "Konflikt usunięcia pliku (EVM-051): plik jest jeszcze przetwarzany (`file_processing`, z `Retry-After` — operacja nic nie zmieniła, można ponowić po zakończeniu zadania), plik został już trwale usunięty (`file_erased` — przywrócenie, nowa wersja pliku i ponowny skan są niemożliwe) albo element nie jest usunięty (`invalid_state_transition` przy przywracaniu). Odpowiedź nie zawiera danych elementu.",
+        "description": "Konflikt usunięcia pliku (EVM-051): plik jest jeszcze przetwarzany (`file_processing`, z `Retry-After` — operacja nic nie zmieniła, można ponowić po zakończeniu zadania), plik został już trwale usunięty (`file_erased` — przywrócenie, nowa wersja pliku i ponowny skan są niemożliwe), element nie jest usunięty (`invalid_state_transition` przy przywracaniu) albo dokument należy do odrzuconej wizji lokalnej (`work_order_closed` przy przywracaniu dokumentu — EVM-147, ADR-0025 pkt 5; usunięcie i trwałe usunięcie pliku działają). Odpowiedź nie zawiera danych elementu.",
         "headers": {
           "Retry-After": {
             "description": "Liczba sekund do ponowienia (tylko `file_processing`).",
@@ -833,7 +850,7 @@
             }
           }
         },
-        "description": "Brak zdjęć do eksportu (`no_media_to_export`): zlecenie nie ma żadnego zdjęcia w stanie `ready`. Odpowiedź nie zdradza liczby plików w kwarantannie. Zlecenie jest wizją lokalną bez klienta (`customer_required`, EVM-135): eksport ZIP dopiero po przypisaniu klienta."
+        "description": "Brak zdjęć do eksportu (`no_media_to_export`): zlecenie nie ma żadnego zdjęcia w stanie `ready`. Odpowiedź nie zdradza liczby plików w kwarantannie. Zlecenie jest wizją lokalną bez klienta (`customer_required`, EVM-135; EVM-147, ADR-0025 pkt 3: w wizji dokument zlecenia rodzaju Oferta/wycena — tak; płatności i ZIP po przypisaniu klienta): eksport ZIP dopiero po przypisaniu klienta."
       },
       "MediaStorageUnavailable": {
         "content": {
@@ -1404,7 +1421,7 @@
             }
           }
         },
-        "description": "Identyfikator zajęty (`id_conflict` — także identyfikator transzy innego zlecenia; bez danych istniejącego zasobu), zlecenie jest zamknięte (`work_order_closed`: Rozliczone albo Anulowane — płatności tylko do odczytu, PO-8), zlecenie jest wizją lokalną bez klienta (`customer_required`, EVM-135: transze dopiero po przypisaniu klienta) albo żądanie z tym samym kluczem idempotencji jest w toku (`idempotency_in_progress`, z `Retry-After`). Odpowiedź nie podaje statusu zlecenia ani kwot.",
+        "description": "Identyfikator zajęty (`id_conflict` — także identyfikator transzy innego zlecenia; bez danych istniejącego zasobu), zlecenie jest zamknięte (`work_order_closed`: Rozliczone albo Anulowane — płatności tylko do odczytu, PO-8), zlecenie jest wizją lokalną bez klienta (`customer_required`, EVM-135; EVM-147, ADR-0025 pkt 3: w wizji dokument zlecenia rodzaju Oferta/wycena — tak; płatności i ZIP po przypisaniu klienta) albo żądanie z tym samym kluczem idempotencji jest w toku (`idempotency_in_progress`, z `Retry-After`). Odpowiedź nie podaje statusu zlecenia ani kwot.",
         "headers": {
           "Retry-After": {
             "description": "Liczba sekund do ponowienia (tylko `idempotency_in_progress`).",
@@ -3304,7 +3321,7 @@
       },
       "CreateDocumentRequest": {
         "additionalProperties": false,
-        "description": "Nowy dokument (wersja 1) z kotwicą zlecenia (domyślnie), lokalizacji albo klienta zlecenia z URL (EVM-050): serwer bierze `siteId` i `customerId` ze zlecenia, klient ich nie podaje (`read_only_field`). `anchor=customer` przy zleceniu bez klienta (wizja lokalna) - `409` (`customer_required`); `anchor=site` z klasą efektywną `identity_data` (rodzaj albo `containsIdentityData`/`confidentialityOverride`) - `400` (`/anchor`, `identity_data_not_on_site`); `procedureStageId` przy kotwicy innej niż zlecenie - `400` (`/procedureStageId`, `requires_work_order_anchor`). `id` (UUIDv7) nadaje klient. Rodzaj `other` wymaga `containsIdentityData` (brak - `400 validation_failed`, `/containsIdentityData`, `required`); `true` zapisuje klasę `identity_data` jako podniesienie. `containsIdentityData` przy innym rodzaju - `400` (`not_applicable`). `confidentialityOverride` musi być ściśle wyższe od klasy rodzaju (`not_higher`). Rodzaj nieistniejący albo nieaktywny - `400` (`/kindCode`, `unknown_kind`). Pola serwera (`versionNumber`, `fileState`, `confidentiality`, `workOrderId`, `kindName`, `canDownload`, `createdAt`, `version`) - `400 read_only_field`; nieznane - `400 unknown_field`. Tytuł 1 … 200 znaków, opis do 2000, bez znaków sterujących.",
+        "description": "Nowy dokument (wersja 1) z kotwicą zlecenia (domyślnie), lokalizacji albo klienta zlecenia z URL (EVM-050): serwer bierze `siteId` i `customerId` ze zlecenia, klient ich nie podaje (`read_only_field`). Wizja lokalna (zlecenie bez klienta; EVM-147, ADR-0025): dokument zlecenia rodzaju Oferta/wycena (`quote`) - tak; `anchor=site` i `anchor=customer` - `409` (`customer_required`); rodzaj inny niż `quote` - `400` (`/kindCode`, `requires_customer`); `confidentialityOverride` równe `identity_data` - `400` (`/confidentialityOverride`, `requires_customer`; `building_security` dozwolone); odrzucona wizja - `409` (`work_order_closed`). Kolejność w wizji: zlecenie niewidoczne `404`, treść `400` (schemat), kotwica `409 customer_required`, odrzucona wizja `409 work_order_closed`, pola `400`; błąd pola to wskaźnik i kod, bez wartości. Pole `changeNote`/`change_note` nie istnieje (notatka wersji zawsze pusta - ADR-0025 pkt 4) - `400 unknown_field`. `anchor=site` z klasą efektywną `identity_data` (rodzaj albo `containsIdentityData`/`confidentialityOverride`) - `400` (`/anchor`, `identity_data_not_on_site`); `procedureStageId` przy kotwicy innej niż zlecenie - `400` (`/procedureStageId`, `requires_work_order_anchor`). `id` (UUIDv7) nadaje klient. Rodzaj `other` wymaga `containsIdentityData` (brak - `400 validation_failed`, `/containsIdentityData`, `required`); `true` zapisuje klasę `identity_data` jako podniesienie. `containsIdentityData` przy innym rodzaju - `400` (`not_applicable`). `confidentialityOverride` musi być ściśle wyższe od klasy rodzaju (`not_higher`). Rodzaj nieistniejący albo nieaktywny - `400` (`/kindCode`, `unknown_kind`). Pola serwera (`versionNumber`, `fileState`, `confidentiality`, `workOrderId`, `kindName`, `canDownload`, `createdAt`, `version`) - `400 read_only_field`; nieznane - `400 unknown_field`. Tytuł 1 … 200 znaków, opis do 2000, bez znaków sterujących.",
         "properties": {
           "anchor": {
             "$ref": "#/components/schemas/DocumentAnchor"
@@ -4869,7 +4886,7 @@
         "type": "object"
       },
       "DocumentAnchor": {
-        "description": "Kotwica dokumentu (EVM-050; dokładnie jedna): `work_order` - dokument tylko tego zlecenia, `site` - dokument lokalizacji zlecenia (widoczny w zleceniach WSZYSTKICH klientów tej lokalizacji, dlatego nigdy klasy `identity_data`), `customer` - dokument klienta zlecenia (widoczny w jego zleceniach i w szczegółach klienta).",
+        "description": "Kotwica dokumentu (EVM-050; dokładnie jedna): `work_order` - dokument tylko tego zlecenia, `site` - dokument lokalizacji zlecenia (widoczny w zleceniach WSZYSTKICH klientów tej lokalizacji, dlatego nigdy klasy `identity_data`), `customer` - dokument klienta zlecenia (widoczny w jego zleceniach i w szczegółach klienta). Wizja lokalna bez klienta przyjmuje wyłącznie `work_order` (dokument rodzaju Oferta/wycena, usuwany razem z wizją; EVM-147, ADR-0025); `site` i `customer` - `409 customer_required`.",
         "enum": [
           "work_order",
           "site",
@@ -8793,7 +8810,7 @@
       },
       "SiteSurvey": {
         "additionalProperties": false,
-        "description": "Wizja lokalna (EVM-135, ADR-0024): zlecenie bez klienta w statusie „Wycena” (później „Wstrzymane” albo „Anulowane”) z terminem wygaśnięcia. Obiekt jest tylko przy OTWARTEJ wizji; po przypisaniu klienta zlecenie jest zwykłym zleceniem (`siteSurvey: null`). Telefon zamawiającego to dane osobowe (DO-K): tylko w szczegółach i na liście dla Administratora i Edytora, nigdy w adresie, logach i powiadomieniach. Adres lokalizacji wizji nie występuje na liście (tylko w szczegółach).",
+        "description": "Wizja lokalna (EVM-135, ADR-0024): zlecenie bez klienta w statusie „Wycena” (później „Wstrzymane” albo „Anulowane”) z terminem wygaśnięcia. Obiekt jest tylko przy OTWARTEJ wizji; po przypisaniu klienta zlecenie jest zwykłym zleceniem (`siteSurvey: null`). Telefon zamawiającego to dane osobowe (DO-K): w panelu tylko w szczegółach (Administrator i Edytor) oraz w synchronizacji telefonu, nigdy w adresie, logach i powiadomieniach. Lista i wyszukiwanie mają węższy obiekt `WorkOrderListSiteSurvey` bez telefonu (EVM-154).",
         "properties": {
           "expiresAt": {
             "description": "Termin wygaśnięcia (UTC; utworzenie + 90 dni, przedłużenie o 90 dni — EVM-140); po nim wizję usuwa zadanie EVM-139.",
@@ -11151,7 +11168,7 @@
       },
       "UpdateDocumentRequest": {
         "additionalProperties": false,
-        "description": "Zmiana dokumentu (merge-patch; EVM-047 AC4, AC7; EVM-048 AC3, AC4, AC6, AC7) - co najmniej jedno pole (pusta treść - `400 validation_failed`): `title` (1 ... 200 znaków, zwykły tekst; pusty po przycięciu - `400 required`), `description` (do 2000 znaków albo `null`; pusty po przycięciu równa się `null`), `procedureStageId` (etap TEGO zlecenia albo `null`; etap innego zlecenia, usunięty i nieistniejący - jedna odpowiedź `400 validation_failed`) i `confidentialityOverride` (tylko PODNIESIENIE klasy: ściśle wyższa od efektywnej, inaczej `400 validation_failed`, `/confidentialityOverride`, `not_higher`; nigdy poniżej klasy rodzaju). Rodzaj, zlecenie i plik nie zmieniają się: każde inne pole (`kindCode`, `workOrderId`, `fileState`, `version` ...) - `400 read_only_field`, pole spoza schematu - `400 unknown_field`.",
+        "description": "Zmiana dokumentu (merge-patch; EVM-047 AC4, AC7; EVM-048 AC3, AC4, AC6, AC7) - co najmniej jedno pole (pusta treść - `400 validation_failed`): `title` (1 ... 200 znaków, zwykły tekst; pusty po przycięciu - `400 required`), `description` (do 2000 znaków albo `null`; pusty po przycięciu równa się `null`), `procedureStageId` (etap TEGO zlecenia albo `null`; etap innego zlecenia, usunięty i nieistniejący - jedna odpowiedź `400 validation_failed`) i `confidentialityOverride` (tylko PODNIESIENIE klasy: ściśle wyższa od efektywnej, inaczej `400 validation_failed`, `/confidentialityOverride`, `not_higher`; nigdy poniżej klasy rodzaju; w wizji lokalnej bez klienta podniesienie do `identity_data` - `400`, `/confidentialityOverride`, `requires_customer`, EVM-147, ADR-0025). Rodzaj, zlecenie i plik nie zmieniają się: każde inne pole (`kindCode`, `workOrderId`, `fileState`, `version` ...) - `400 read_only_field`, pole spoza schematu - `400 unknown_field`.",
         "minProperties": 1,
         "properties": {
           "confidentialityOverride": {
@@ -12106,7 +12123,7 @@
             "readOnly": true
           },
           "site": {
-            "description": "Lokalizacja zlecenia (EVM-072; tylko do odczytu): miasto, ulica i numer budynku — bez kodu pocztowego, numeru lokalu i miejsca postojowego (SR-DATA-03). `null`, gdy zlecenie nie ma lokalizacji albo lokalizacja jest niewidoczna, oraz zawsze dla otwartej wizji lokalnej (adres wizji tylko w szczegółach — EVM-135, ADR-0024 pkt 2).",
+            "description": "Lokalizacja zlecenia (EVM-072; tylko do odczytu): miasto, ulica i numer budynku — bez kodu pocztowego, numeru lokalu i miejsca postojowego (SR-DATA-03). Tak samo dla otwartej, także odrzuconej (anulowanej, jeszcze nieusuniętej) wizji lokalnej (EVM-154). `null`, gdy zlecenie nie ma lokalizacji albo lokalizacja jest niewidoczna lub usunięta, oraz zawsze dla wizji w widoku `view=deleted`.",
             "oneOf": [
               {
                 "$ref": "#/components/schemas/WorkOrderListSite"
@@ -12117,10 +12134,10 @@
             ]
           },
           "siteSurvey": {
-            "description": "Wizja lokalna (EVM-135; tylko do odczytu): obiekt przy otwartej wizji (etykieta „Wizja lokalna”; `customer` jest wtedy `null`), `null` przy zwykłym zleceniu.",
+            "description": "Wizja lokalna (EVM-135; tylko do odczytu): obiekt przy otwartej wizji (etykieta „Wizja lokalna”; `customer` jest wtedy `null`), `null` przy zwykłym zleceniu i w widoku `view=deleted`. Bez telefonu zamawiającego (EVM-154).",
             "oneOf": [
               {
-                "$ref": "#/components/schemas/SiteSurvey"
+                "$ref": "#/components/schemas/WorkOrderListSiteSurvey"
               },
               {
                 "type": "null"
@@ -12196,6 +12213,29 @@
           "city",
           "street",
           "buildingNumber"
+        ],
+        "type": "object"
+      },
+      "WorkOrderListSiteSurvey": {
+        "additionalProperties": false,
+        "description": "Wizja lokalna w wierszu listy i wyszukiwania zleceń w panelu (EVM-154): tylko termin wygaśnięcia i liczba przedłużeń. Telefonu zamawiającego w wierszu nie ma (jest w szczegółach zlecenia — `SiteSurvey`).",
+        "properties": {
+          "expiresAt": {
+            "description": "Termin wygaśnięcia (UTC; utworzenie + 90 dni, przedłużenie o 90 dni — EVM-140); po nim wizję usuwa zadanie EVM-139.",
+            "format": "date-time",
+            "maxLength": 40,
+            "type": "string"
+          },
+          "extensionCount": {
+            "description": "Liczba przedłużeń terminu (0–2).",
+            "maximum": 2,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "expiresAt",
+          "extensionCount"
         ],
         "type": "object"
       },
@@ -18336,7 +18376,7 @@
     },
     "/api/v1/work-orders": {
       "get": {
-        "description": "Role Administrator, Edytor i Tylko odczyt, kanał `web` (mobile — M2), bez audytu odczytu (masowy odczyt pilnuje licznik poniżej). Zlecenia usunięte (soft delete) nie występują w wyniku — warunek jest w zapytaniu, nie w odsiewaniu strony. Wszystkie filtry łączą się przez AND: `status` (lista po przecinku, do 8 różnych wartości z zamkniętej listy), `view` (`all_open` albo `mine`; brak = bez predykatu widoku), `coordinatorId` (UUID; nieistniejący identyfikator daje pustą listę), `customerId` (UUID klienta — „Historia zleceń” w W-14, EVM-039; ta sama polityka odczytu i paginacja; nieistniejący klient daje pustą listę, bo filtr nie jest sprawdzeniem istnienia klienta; zlecenia usuniętego klienta pozostają widoczne jak na liście zleceń — decyzja w EVM-041). `mine` bierze opiekuna wyłącznie z sesji — parametru z identyfikatorem użytkownika nie ma. `sort`: `-number` (domyślne), `number`, `-createdAt`, `createdAt`, `longestWaitingSince`, `nextDueDate`, `urgency` (trzy ostatnie tylko rosnąco); wartość spoza listy, zły `limit` (1–100, domyślnie 25) albo zły format `status` — `400 validation_failed`; nieznany parametr — `400 unknown_parameter`, powtórzony — `400 duplicate_parameter`. „Czekamy na…” (EVM-034): `waitingOn` (`customer` albo `party`), `waitingOnPartyKind` (rodzaj strony; bez `waitingOn` oznacza `party`, razem z `waitingOn=customer` — `400 validation_failed` na `/waitingOnPartyKind`) i `waitingLongerThanDays` (1–365; zlecenie ma etap oczekujący dłużej niż tyle dni). Widok `waiting_on_dso_over_14_days` to „Czekamy na OSD > 14 dni” (niezamknięte; łączy się przez AND z pozostałymi filtrami). Dzień „dziś” to dzień `Europe/Warsaw` z zegara serwera; kolejne strony liczą go z kursora (`asOf`), więc zmiana dnia nie miesza stron. Parametry w adresie to wyłącznie kody i liczby. Element listy ma pola tylko do odczytu `waiting`, `nextDueDate` i `hasOverdueStage` oraz (EVM-072) `customer` i `site` (adres i, od EVM-043, kod typu obiektu `siteType`). `siteType` (typ obiektu) i `templateId` (szablon) zawężają listę przez AND; to kody i UUID katalogu, nie dane osobowe. Płatności (EVM-056): widoki `overdue_payments` i `unpaid`, sortowanie `urgency` („Najpilniejsze”) i pole elementu `payment` wymagają prawa odczytu płatności (`restrictedParams` w `x-evia-authz`; v1: wszystkie trzy role). Bez niego widok płatności daje `403 forbidden` (po walidacji, przed odczytem), `urgency` liczy kolejność bez składowej płatności, a pole `payment` nie występuje. Domyślne sortowanie API się nie zmienia (`-number`); panel wysyła `sort=urgency` jawnie. Wizje lokalne (EVM-135, ADR-0024): domyślnie na liście razem ze zleceniami, z obiektem `siteSurvey` (`customer: null`, `site: null` — adres wizji tylko w szczegółach); `siteSurvey=only` — tylko otwarte wizje (wtedy także sortowanie `siteSurveyExpiresAt` — termin rosnąco), `siteSurvey=exclude` — bez nich. Widoki raportowe `waiting_on_dso_over_14_days`, `overdue_payments` i `unpaid` pomijają otwarte wizje. Tylko odczyt nie widzi otwartych wizji w żadnym widoku. Frazy wyszukiwania w adresie nie ma (SR-API-04): do tego służy `searchWorkOrders`. Lista czyta model odczytu (`overview`), kontrakt operacji — ścieżka, `operationId`, tag i `x-evia-authz` — jest bez zmian. Paginacja kursorem nieprzezroczystym (`nextCursor`; bez licznika wyników): zmieniony, wygasły (30 minut), wydany komu innemu albo użyty z innymi filtrami lub sortowaniem — `400 invalid_cursor`. Masowy odczyt (P10): gdy użytkownik dostał w ostatnich 10 minutach co najmniej 2000 rekordów, powstaje alert bezpieczeństwa; od 10 000 rekordów — `429 rate_limited` z `Retry-After` (sekundy) do chwili, gdy suma spadnie poniżej progu. Odrzucone żądania nie są liczone.",
+        "description": "Role Administrator, Edytor i Tylko odczyt, kanał `web` (mobile — M2), bez audytu odczytu (masowy odczyt pilnuje licznik poniżej). Zlecenia usunięte (soft delete) nie występują w wyniku — warunek jest w zapytaniu, nie w odsiewaniu strony. Wszystkie filtry łączą się przez AND: `status` (lista po przecinku, do 8 różnych wartości z zamkniętej listy), `view` (`all_open` albo `mine`; brak = bez predykatu widoku), `coordinatorId` (UUID; nieistniejący identyfikator daje pustą listę), `customerId` (UUID klienta — „Historia zleceń” w W-14, EVM-039; ta sama polityka odczytu i paginacja; nieistniejący klient daje pustą listę, bo filtr nie jest sprawdzeniem istnienia klienta; zlecenia usuniętego klienta pozostają widoczne jak na liście zleceń — decyzja w EVM-041). `mine` bierze opiekuna wyłącznie z sesji — parametru z identyfikatorem użytkownika nie ma. `sort`: `-number` (domyślne), `number`, `-createdAt`, `createdAt`, `longestWaitingSince`, `nextDueDate`, `urgency` (trzy ostatnie tylko rosnąco); wartość spoza listy, zły `limit` (1–100, domyślnie 25) albo zły format `status` — `400 validation_failed`; nieznany parametr — `400 unknown_parameter`, powtórzony — `400 duplicate_parameter`. „Czekamy na…” (EVM-034): `waitingOn` (`customer` albo `party`), `waitingOnPartyKind` (rodzaj strony; bez `waitingOn` oznacza `party`, razem z `waitingOn=customer` — `400 validation_failed` na `/waitingOnPartyKind`) i `waitingLongerThanDays` (1–365; zlecenie ma etap oczekujący dłużej niż tyle dni). Widok `waiting_on_dso_over_14_days` to „Czekamy na OSD > 14 dni” (niezamknięte; łączy się przez AND z pozostałymi filtrami). Dzień „dziś” to dzień `Europe/Warsaw` z zegara serwera; kolejne strony liczą go z kursora (`asOf`), więc zmiana dnia nie miesza stron. Parametry w adresie to wyłącznie kody i liczby. Element listy ma pola tylko do odczytu `waiting`, `nextDueDate` i `hasOverdueStage` oraz (EVM-072) `customer` i `site` (adres i, od EVM-043, kod typu obiektu `siteType`). `siteType` (typ obiektu) i `templateId` (szablon) zawężają listę przez AND; to kody i UUID katalogu, nie dane osobowe. Płatności (EVM-056): widoki `overdue_payments` i `unpaid`, sortowanie `urgency` („Najpilniejsze”) i pole elementu `payment` wymagają prawa odczytu płatności (`restrictedParams` w `x-evia-authz`; v1: wszystkie trzy role). Bez niego widok płatności daje `403 forbidden` (po walidacji, przed odczytem), `urgency` liczy kolejność bez składowej płatności, a pole `payment` nie występuje. Domyślne sortowanie API się nie zmienia (`-number`); panel wysyła `sort=urgency` jawnie. Wizje lokalne (EVM-135, ADR-0024): domyślnie na liście razem ze zleceniami, z obiektem `siteSurvey` (termin i liczba przedłużeń, bez telefonu zamawiającego; `customer: null`) i z `site` jak zwykłe zlecenie — miasto, ulica i numer budynku (EVM-154; w widoku `deleted` wizja nie ma lokalizacji); `siteSurvey=only` — tylko otwarte wizje (wtedy także sortowanie `siteSurveyExpiresAt` — termin rosnąco), `siteSurvey=exclude` — bez nich. Widoki raportowe `waiting_on_dso_over_14_days`, `overdue_payments` i `unpaid` pomijają otwarte wizje. Tylko odczyt nie widzi otwartych wizji w żadnym widoku. Frazy wyszukiwania w adresie nie ma (SR-API-04): do tego służy `searchWorkOrders`. Lista czyta model odczytu (`overview`), kontrakt operacji — ścieżka, `operationId`, tag i `x-evia-authz` — jest bez zmian. Paginacja kursorem nieprzezroczystym (`nextCursor`; bez licznika wyników): zmieniony, wygasły (30 minut), wydany komu innemu albo użyty z innymi filtrami lub sortowaniem — `400 invalid_cursor`. Masowy odczyt (P10): gdy użytkownik dostał w ostatnich 10 minutach co najmniej 2000 rekordów, powstaje alert bezpieczeństwa; od 10 000 rekordów — `429 rate_limited` z `Retry-After` (sekundy) do chwili, gdy suma spadnie poniżej progu. Odrzucone żądania nie są liczone.",
         "operationId": "listWorkOrders",
         "parameters": [
           {
@@ -19212,7 +19252,7 @@
         }
       },
       "post": {
-        "description": "EVM-050: opcjonalne `anchor` (`work_order` domyślnie, `site`, `customer`) - dokument lokalizacji albo klienta ZLECENIA ze ścieżki (serwer bierze `siteId`/`customerId` ze zlecenia; w treści - `400 read_only_field`); `anchor=site` z klasą `identity_data` - `400` (`/anchor`, `identity_data_not_on_site`, SR-AUTHZ-08, AB-19); `anchor=customer` przy zleceniu bez klienta (wizja lokalna) - `409` (`customer_required`); etap przy kotwicy innej niż zlecenie - `400` (`requires_work_order_anchor`). Idempotencja: skrót treści obejmuje `anchor` (ten sam klucz z inną kotwicą - `422 idempotency_mismatch`). Plik kotwicy lokalizacji i klienta wgrywa się ścieżką zlecenia (`upload-sessions`), z którego dokument powstał. Utworzenie dokumentu, jego wersji 1 i rekordu pliku w stanie `pending_upload` (EVM-047 AC1-AC4, AC6, AC7; SR-AUTHZ-02, SR-AUTHZ-05, SR-AUTHZ-07, SR-INPUT-01, SR-FILE-01, SR-FILE-03, SR-API-05, SR-LOG-03). Role Administrator i Edytor (Tylko odczyt - `403 forbidden` przed treścią; niezalogowany - `401`; token mobilny - `403 channel_not_allowed`), kanał `web`, z audytem (`document.created` - aktor, identyfikator, kod klasy, wynik, `traceId`; bez tytułu, opisu i nazwy pliku). Wymaga `X-CSRF-Token` i `Idempotency-Key` (UUIDv7); ten sam klucz albo `id` z inną treścią - `422 idempotency_mismatch` / `409 id_conflict`. Jedna transakcja: zlecenie przez politykę odczytu (`404`), nagłówek i treść schematem (`400`; pola serwera - `read_only_field`), rodzaj z katalogu (nieistniejący lub nieaktywny - `400`), klasa (AC3/AC4), plik (typ, rozszerzenie, rozmiar - `400` ze wskaźnikiem `/file/…`), zapis, JEDEN wpis dziennika zlecenia (`document_added`: identyfikator dokumentu i kod rodzaju - bez tytułu i nazwy) i audyt. Klasa efektywna jest liczona przez serwer. Klucz obiektu nadaje serwer (`documents/{rok}/{miesiąc}/{id pliku}/original`, bez nazwy pliku i numeru zlecenia). Brak konfiguracji magazynu - `503 media_storage_unavailable`. Komunikaty błędów nie powtarzają wartości (tytuł i nazwa pliku mogą być danymi osobowymi).",
+        "description": "EVM-050: opcjonalne `anchor` (`work_order` domyślnie, `site`, `customer`) - dokument lokalizacji albo klienta ZLECENIA ze ścieżki (serwer bierze `siteId`/`customerId` ze zlecenia; w treści - `400 read_only_field`); `anchor=site` z klasą `identity_data` - `400` (`/anchor`, `identity_data_not_on_site`, SR-AUTHZ-08, AB-19); etap przy kotwicy innej niż zlecenie - `400` (`requires_work_order_anchor`). Wizja lokalna bez klienta (EVM-147, ADR-0025): dokument zlecenia rodzaju Oferta/wycena (`quote`) - tak; płatności i ZIP po przypisaniu klienta; `anchor=site`/`anchor=customer` - `409 customer_required`; inny rodzaj - `400` (`/kindCode`, `requires_customer`); `confidentialityOverride: identity_data` - `400` (`/confidentialityOverride`, `requires_customer`); odrzucona wizja - `409 work_order_closed`. Zlecenie jest czytane z blokadą wiersza (`FOR NO KEY UPDATE`), więc tworzenie czeka na trwające usuwanie wizji i dostaje wtedy `404`. Kolejność: `404`, `503`, `Idempotency-Key`, treść (`400`), `409 customer_required`, `409 work_order_closed`, pola (`400`). Idempotencja: skrót treści obejmuje `anchor` (ten sam klucz z inną kotwicą - `422 idempotency_mismatch`). Plik kotwicy lokalizacji i klienta wgrywa się ścieżką zlecenia (`upload-sessions`), z którego dokument powstał. Utworzenie dokumentu, jego wersji 1 i rekordu pliku w stanie `pending_upload` (EVM-047 AC1-AC4, AC6, AC7; SR-AUTHZ-02, SR-AUTHZ-05, SR-AUTHZ-07, SR-INPUT-01, SR-FILE-01, SR-FILE-03, SR-API-05, SR-LOG-03). Role Administrator i Edytor (Tylko odczyt - `403 forbidden` przed treścią; niezalogowany - `401`; token mobilny - `403 channel_not_allowed`), kanał `web`, z audytem (`document.created` - aktor, identyfikator, kod klasy, wynik, `traceId`; bez tytułu, opisu i nazwy pliku). Wymaga `X-CSRF-Token` i `Idempotency-Key` (UUIDv7); ten sam klucz albo `id` z inną treścią - `422 idempotency_mismatch` / `409 id_conflict`. Jedna transakcja: zlecenie przez politykę odczytu (`404`), nagłówek i treść schematem (`400`; pola serwera - `read_only_field`), rodzaj z katalogu (nieistniejący lub nieaktywny - `400`), klasa (AC3/AC4), plik (typ, rozszerzenie, rozmiar - `400` ze wskaźnikiem `/file/…`), zapis, JEDEN wpis dziennika zlecenia (`document_added`: identyfikator dokumentu i kod rodzaju - bez tytułu i nazwy) i audyt. Klasa efektywna jest liczona przez serwer. Klucz obiektu nadaje serwer (`documents/{rok}/{miesiąc}/{id pliku}/original`, bez nazwy pliku i numeru zlecenia). Brak konfiguracji magazynu - `503 media_storage_unavailable`. Komunikaty błędów nie powtarzają wartości (tytuł i nazwa pliku mogą być danymi osobowymi).",
         "operationId": "createDocument",
         "parameters": [
           {
@@ -19352,7 +19392,7 @@
         }
       },
       "patch": {
-        "description": "Edycja dokumentu (EVM-047 AC4, AC7 - podniesienie klasy; EVM-048 AC3, AC4, AC6, AC7 - tytuł, opis, etap; SR-AUTHZ-02, SR-AUTHZ-04, SR-AUTHZ-07, SR-INPUT-02, SR-INPUT-05, SR-LOG-03; AB-20). Role Administrator i Edytor (Tylko odczyt - `403` przed `If-Match` i treścią), kanał `web` (token mobilny - `403 forbidden`), z audytem: `document.confidentiality_raised` (aktor, identyfikator, `fromCode` i `toCode`, `traceId`), gdy zmienia się klasa, i `document.metadata_updated` (aktor, identyfikator, `traceId`), gdy zmienia się tytuł, opis albo etap - NIGDY ich wartości. Jedno żądanie podnosi `version` o 1. Wymaga `X-CSRF-Token` i `If-Match` (silny ETag `\"<version>\"`): brak - `428`; zniekształcony - `400`; nieaktualna wersja - `412 version_conflict`. Pola: `title`, `description`, `procedureStageId` (etap TEGO zlecenia - inny, usunięty albo nieistniejący: `400 validation_failed`, `/procedureStageId`) i `confidentialityOverride` (ściśle wyższe od klasy efektywnej, inaczej `400 validation_failed`; nigdy poniżej klasy rodzaju); każde inne - `400 read_only_field`. Rodzaj i zlecenie dokumentu nie zmieniają się. Dokument innego zlecenia niż w ścieżce oraz medium o tym identyfikatorze - `404`. Zlecenie rozliczone albo anulowane nadal przyjmuje zmianę (PO-8). Żądanie bez realnej zmiany - `200` bez zmiany wersji i bez audytu.",
+        "description": "Edycja dokumentu (EVM-047 AC4, AC7 - podniesienie klasy; EVM-048 AC3, AC4, AC6, AC7 - tytuł, opis, etap; SR-AUTHZ-02, SR-AUTHZ-04, SR-AUTHZ-07, SR-INPUT-02, SR-INPUT-05, SR-LOG-03; AB-20). Role Administrator i Edytor (Tylko odczyt - `403` przed `If-Match` i treścią), kanał `web` (token mobilny - `403 forbidden`), z audytem: `document.confidentiality_raised` (aktor, identyfikator, `fromCode` i `toCode`, `traceId`), gdy zmienia się klasa, i `document.metadata_updated` (aktor, identyfikator, `traceId`), gdy zmienia się tytuł, opis albo etap - NIGDY ich wartości. Jedno żądanie podnosi `version` o 1. Wymaga `X-CSRF-Token` i `If-Match` (silny ETag `\"<version>\"`): brak - `428`; zniekształcony - `400`; nieaktualna wersja - `412 version_conflict`. Pola: `title`, `description`, `procedureStageId` (etap TEGO zlecenia - inny, usunięty albo nieistniejący: `400 validation_failed`, `/procedureStageId`) i `confidentialityOverride` (ściśle wyższe od klasy efektywnej, inaczej `400 validation_failed`; nigdy poniżej klasy rodzaju); każde inne - `400 read_only_field`. Rodzaj i zlecenie dokumentu nie zmieniają się. Dokument innego zlecenia niż w ścieżce oraz medium o tym identyfikatorze - `404`. Zlecenie rozliczone albo anulowane nadal przyjmuje zmianę (PO-8), ale odrzucona wizja lokalna nie (`409 work_order_closed`, EVM-147, ADR-0025 pkt 5; po `404` dokumentu, przed treścią); w wizji bez klienta podniesienie klasy do `identity_data` - `400` (`/confidentialityOverride`, `requires_customer`). Plik trwale usunięty - `409 file_erased`. Żądanie bez realnej zmiany - `200` bez zmiany wersji i bez audytu.",
         "operationId": "updateDocument",
         "parameters": [
           {
@@ -19406,6 +19446,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/DocumentUpdateConflict"
           },
           "412": {
             "$ref": "#/components/responses/PreconditionFailed"
@@ -19573,7 +19616,7 @@
     },
     "/api/v1/work-orders/{workOrderId}/documents/{documentId}/restore": {
       "post": {
-        "description": "„Cofnij” po usunięciu (EVM-051 AC1, AC4, AC6). Tylko Administrator, kanał `web`, z `X-CSRF-Token`. Dokument usunięty (miękko) wraca na listy; dokument nieusunięty - `409 invalid_state_transition`; dokument z trwale usuniętym plikiem - `409 file_erased`; spoza zakresu zlecenia i nieistniejący - `404`. Dokument usuniętej lokalizacji albo klienta jest poza zakresem tej ścieżki (wymaga wcześniejszego przywrócenia kotwicy). Audyt: `document.restored`.",
+        "description": "„Cofnij” po usunięciu (EVM-051 AC1, AC4, AC6). Tylko Administrator, kanał `web`, z `X-CSRF-Token`. Dokument usunięty (miękko) wraca na listy; dokument nieusunięty - `409 invalid_state_transition`; dokument z trwale usuniętym plikiem - `409 file_erased`; spoza zakresu zlecenia i nieistniejący - `404`; dokument odrzuconej wizji lokalnej - `409 work_order_closed` (EVM-147, ADR-0025 pkt 5: usunięcie i trwałe usunięcie pliku działają, przywrócenie nie). Dokument usuniętej lokalizacji albo klienta jest poza zakresem tej ścieżki (wymaga wcześniejszego przywrócenia kotwicy). Audyt: `document.restored`.",
         "operationId": "restoreDocument",
         "parameters": [
           {
@@ -20298,7 +20341,7 @@
     },
     "/api/v1/work-orders/{workOrderId}/media-assets/{mediaAssetId}/download-url": {
       "post": {
-        "description": "Podpisany `GET` miniatury, podglądu 1600 px albo oryginału zdjęcia (EVM-068 AC6, AC7; EVM-045 AC2-AC7; SR-FILE-07, SR-FILE-10, SR-WEB-04, SR-AUTHZ-02, SR-AUTHZ-05, SR-AUTHZ-06, SR-LOG-02, SR-LOG-03). Operacja wystawia adres (jak `getUploadPartUrl`), ale jest `POST` z treścią `{ variant }` — adres do pliku nie trafia do ścieżki ani zapytania (api-guidelines, „Pliki i podpisane URL-e”); nie zmienia stanu medium, więc nie ma `Idempotency-Key`. Wystawienie adresu ORYGINAŁU jest zapisane w dzienniku audytu (`media_file.original_downloaded`, w tej samej transakcji co wystawienie — błąd zapisu oznacza brak adresu); audyt dotyczy wystawienia adresu, nie samego pobrania z bucketu. Role Administrator, Edytor i Tylko odczyt, kanał `web` (wymaga `X-CSRF-Token`) oraz `mobile` (EVM-142 AC1; SR-MOB-14): token telefonu Administratora albo Edytora dostaje WYŁĄCZNIE adres miniatury i podglądu ZDJĘCIA (WebP bez metadanych, `no-store`, bez logu i audytu) — `original` z telefonu to `403 forbidden` PRZED odczytem medium (oryginał może nosić lokalizację i zostaje w panelu), a filmy (EVM-143) dla telefonu są `404`, tak jak plik bez gotowej pochodnej; token Tylko odczyt — `403 channel_not_allowed`; telefon wysyła `X-Client-Platform` i `X-Client-Version` (`426` tylko dla tokenu Bearer); limit 1000 / 10 min jest wspólny dla panelu i telefonu; wariant `original` tylko dla Administratora i Edytora — Tylko odczyt dostaje `403 forbidden` PRZED sprawdzeniem medium (odpowiedź nie zdradza, czy medium istnieje). Kolejność: strażnik (`401`/`403`) → ścieżka (`400`) → zlecenie przez politykę odczytu (`404`) → treść (`400`; wariant spoza listy, pola obce) → uprawnienie do wariantu (`403`) → JEDNO zapytanie o medium TEGO zlecenia → `404` w jednym kształcie: zlecenie albo medium nieistniejące, usunięte lub innego zlecenia, plik w stanie niedostępnym (dla pochodnych wymagane `ready`, dla oryginału `clean`, `ready` albo `failed` z przyczyną `processing_error`; plik w kwarantannie, skanowany, nieukończony i `failed` z innej przyczyny — `404`), brak wiersza pochodnej, zdjęcie bez oryginału do pobrania (wideo i dokumenty — EVM-046, EVM-047) → limit wystawiania adresów (`429 rate_limited` z `Retry-After`; osobno miniatury i podglądy: 1000 / 10 min per użytkownik, oryginały: 100 / 10 min; polityka P10, alert „masowe pobranie” od 600 i 50). Adres jest ważny 300 s (stała serwera) i pochodzi z domeny bucketu. `Cache-Control: no-store`; adres i nazwa pliku nie są logowane ani zapisywane w audycie.",
+        "description": "Podpisany `GET` miniatury, podglądu 1600 px albo oryginału zdjęcia (EVM-068 AC6, AC7; EVM-045 AC2-AC7; SR-FILE-07, SR-FILE-10, SR-WEB-04, SR-AUTHZ-02, SR-AUTHZ-05, SR-AUTHZ-06, SR-LOG-02, SR-LOG-03). Operacja wystawia adres (jak `getUploadPartUrl`), ale jest `POST` z treścią `{ variant }` — adres do pliku nie trafia do ścieżki ani zapytania (api-guidelines, „Pliki i podpisane URL-e”); nie zmienia stanu medium, więc nie ma `Idempotency-Key`. Wystawienie adresu ORYGINAŁU jest zapisane w dzienniku audytu (`media_file.original_downloaded`, w tej samej transakcji co wystawienie — błąd zapisu oznacza brak adresu); audyt dotyczy wystawienia adresu, nie samego pobrania z bucketu. Role Administrator, Edytor i Tylko odczyt, kanał `web` (wymaga `X-CSRF-Token`) oraz `mobile` (EVM-142 AC1; SR-MOB-14): token telefonu Administratora albo Edytora dostaje WYŁĄCZNIE adres miniatury i podglądu ZDJĘCIA albo FILMU (EVM-143 AC0; miniatura WebP, podgląd zdjęcia WebP, podgląd filmu MP4 720p, bez metadanych, `no-store`, `inline`, bez logu i audytu) — `original` z telefonu to `403 forbidden` PRZED odczytem medium (oryginał może nosić lokalizację i zostaje w panelu), oryginał filmu też nie jest wydawany telefonowi; token Tylko odczyt — `403 channel_not_allowed`; telefon wysyła `X-Client-Platform` i `X-Client-Version` (`426` tylko dla tokenu Bearer); limit 1000 / 10 min jest wspólny dla panelu i telefonu; wariant `original` tylko dla Administratora i Edytora — Tylko odczyt dostaje `403 forbidden` PRZED sprawdzeniem medium (odpowiedź nie zdradza, czy medium istnieje). Kolejność: strażnik (`401`/`403`) → ścieżka (`400`) → zlecenie przez politykę odczytu (`404`) → treść (`400`; wariant spoza listy, pola obce) → uprawnienie do wariantu (`403`) → JEDNO zapytanie o medium TEGO zlecenia → `404` w jednym kształcie: zlecenie albo medium nieistniejące, usunięte lub innego zlecenia, plik w stanie niedostępnym (dla pochodnych wymagane `ready`, dla oryginału `clean`, `ready` albo `failed` z przyczyną `processing_error`; plik w kwarantannie, skanowany, nieukończony i `failed` z innej przyczyny — `404`), brak wiersza pochodnej, zdjęcie bez oryginału do pobrania (wideo i dokumenty — EVM-046, EVM-047) → limit wystawiania adresów (`429 rate_limited` z `Retry-After`; osobno miniatury i podglądy: 1000 / 10 min per użytkownik, oryginały: 100 / 10 min; polityka P10, alert „masowe pobranie” od 600 i 50). Adres jest ważny 300 s (stała serwera) i pochodzi z domeny bucketu. `Cache-Control: no-store`; adres i nazwa pliku nie są logowane ani zapisywane w audycie.",
         "operationId": "createMediaAssetDownloadUrl",
         "parameters": [
           {

@@ -195,6 +195,37 @@ describe('the customer and the site on the list (EVM-072 AC1; SR-DATA-03, TM-18)
     expect(counts['5']).toEqual(counts['1']);
     expect(counts['30']).toEqual(counts['1']);
   });
+
+  it('EVM-154 AC2 a page with site surveys fetches their locations and those of the ordinary orders in ONE statement (no N+1)', async () => {
+    const cookie = await signIn();
+    const specs = [];
+    for (let index = 0; index < 12; index += 1) {
+      const siteId = await insertSite(admin(), { city: `Miasto${index}` });
+      specs.push({
+        number: numberOf(2026, index + 1),
+        siteId,
+        ...(index % 2 === 0 ? { siteSurveyExpiresAt: new Date('2027-02-14T08:00:00Z') } : {}),
+      });
+    }
+    await insertWorkOrders(admin(), specs);
+    for (const query of ['?limit=1&sort=number', '?limit=12&sort=number', '?siteSurvey=only&limit=6']) {
+      statements.length = 0;
+      const list = await page(cookie, query);
+      expect(
+        list.items.every((item) => item.site !== null),
+        query,
+      ).toBe(true);
+      expect(
+        statements.filter((text) => text.includes('"sites"."sites"')),
+        query,
+      ).toHaveLength(1);
+      // the phone of the requester is not even read for a row (data minimisation, SR-PRIV-12)
+      expect(
+        statements.filter((text) => text.includes('requester_phone')),
+        query,
+      ).toEqual([]);
+    }
+  });
 });
 
 describe('"Więcej filtrów" on the list: the type of the site and the template (EVM-072 AC4; SR-INPUT-01)', () => {

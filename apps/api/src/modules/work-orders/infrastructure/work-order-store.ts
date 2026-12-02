@@ -246,7 +246,7 @@ export function findReadableWorkOrder(db: WorkOrdersDb, principal: Principal, id
       'created_at',
       'created_by',
       'origin',
-      // EVM-135: the site survey of the header (the list row returns requesterPhone too - EVM-135 AC6; ADR-0024 pt 7)
+      // EVM-135: the site survey of the header (ADR-0024 pt 7); the row of the list never reads the phone (EVM-154)
       'site_survey_expires_at',
       'site_survey_extensions',
       'requester_phone',
@@ -441,11 +441,10 @@ export async function findVisibleRefs(
   );
 }
 
-/** An open site survey as the list shows it (EVM-135 AC6): the deadline, the extensions and the phone of the requester - never the address. */
+/** The mark of an open site survey on the list (EVM-135 AC6): the deadline and the extensions - the phone of the requester is not read (EVM-154). */
 export interface VisibleSiteSurvey {
   readonly expiresAt: Date;
   readonly extensionCount: number;
-  readonly requesterPhone: string | null;
 }
 
 /** The open site surveys among `ids` that the caller may see - ONE query with the read policy in it, the identifiers as ONE array parameter. */
@@ -457,7 +456,7 @@ export async function findVisibleSiteSurveys(
   if (ids.length === 0) return new Map();
   const rows = await db
     .selectFrom('work_orders.work_orders')
-    .select(['id', 'site_survey_expires_at', 'site_survey_extensions', 'requester_phone'])
+    .select(['id', 'site_survey_expires_at', 'site_survey_extensions'])
     .where(sql<SqlBool>`${sql.ref('work_orders.work_orders.id')} = any(${[...ids]}::uuid[])`)
     .where('site_survey_expires_at', 'is not', null)
     .where(visibleWorkOrders(principal))
@@ -466,12 +465,7 @@ export async function findVisibleSiteSurveys(
     rows.flatMap((row) =>
       row.site_survey_expires_at === null
         ? []
-        : [
-            [
-              row.id,
-              { expiresAt: row.site_survey_expires_at, extensionCount: row.site_survey_extensions, requesterPhone: row.requester_phone },
-            ],
-          ],
+        : [[row.id, { expiresAt: row.site_survey_expires_at, extensionCount: row.site_survey_extensions }]],
     ),
   );
 }

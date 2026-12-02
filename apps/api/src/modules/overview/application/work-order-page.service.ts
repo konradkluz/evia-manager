@@ -175,11 +175,11 @@ export class WorkOrderPageService {
     const partyKinds = partyIds.length === 0 ? new Map<string, string>() : await this.#parties.kindsOf(this.#db, principal, partyIds);
     // the customers and the sites: ONE statement each for the whole page, under the read policy of their modules (none when absent)
     const customerNames = await this.#customers.displayNamesOf(this.#db, principal, unique(visible.map(({ row }) => row.customerId)));
-    // the address of an open site survey is never on the list (EVM-135 AC6, W5): its site is not even looked up
+    // surveys included (EVM-154); in the view "Usunięte" a survey has no location, so its site is not even looked up
     const siteLines = await this.#sites.linesOf(
       this.#db,
       principal,
-      unique(visible.map(({ row }) => (row.siteSurveyExpiresAt === null ? row.siteId : null))),
+      unique(visible.map(({ row }) => (locationHidden(row, deletedView) ? null : row.siteId))),
     );
     // the mark of an open site survey: ONE statement under the read policy, none when the page has no survey (the view "Usunięte" shows none)
     const surveyIds = deletedView ? [] : visible.flatMap(({ row }) => (row.siteSurveyExpiresAt === null ? [] : [row.id]));
@@ -191,6 +191,8 @@ export class WorkOrderPageService {
     const list = {
       items: visible.map(({ row, title, version }) => ({
         ...toItem(row, title, { names, partyNames, partyKinds, customerNames, siteLines }, today),
+        // also when the lookup holds the location of the survey because another order of the page uses it (EVM-154 AC4)
+        ...(locationHidden(row, deletedView) ? { site: null } : {}),
         siteSurvey: siteSurveyOf(surveys.get(row.id)),
         ...(deletedView && row.deletedAt !== null && version !== undefined ? { deletedAt: row.deletedAt.toISOString(), version } : {}),
         ...(totals === undefined ? {} : { payment: paymentOf(row, totals, today) }),
@@ -288,15 +290,19 @@ function toItem(row: WorkOrderRow, title: string, lookups: Lookups, today: strin
     // a difference of dates (`YYYY-MM-DD` compare as dates): the deadline of the nearest unfinished stage is before today
     hasOverdueStage: row.nextDueDate !== null && row.nextDueDate < today,
     customer: customerOf(row.customerId, lookups.customerNames),
-    site: row.siteSurveyExpiresAt === null ? siteOf(row.siteId, lookups.siteLines) : null,
+    site: siteOf(row.siteId, lookups.siteLines),
   };
 }
 
-/** The mark of an open site survey (EVM-135 AC6) - `null` for an ordinary order. */
+/**
+ * The view "Usunięte" shows no location of a site survey (EVM-154 AC4). The deadline stays on a deleted and on a purged survey, and the
+ * database lets no order without a customer lack it (migration 0066), so it tells a survey from an ordinary order.
+ */
+const locationHidden = (row: WorkOrderRow, deletedView: boolean): boolean => deletedView && row.siteSurveyExpiresAt !== null;
+
+/** The mark of an open site survey on a row (EVM-135 AC6, EVM-154: never the phone) - `null` for an ordinary order. */
 function siteSurveyOf(survey: SiteSurveyRef | undefined) {
-  return survey === undefined
-    ? null
-    : { expiresAt: survey.expiresAt.toISOString(), extensionCount: survey.extensionCount, requesterPhone: survey.requesterPhone };
+  return survey === undefined ? null : { expiresAt: survey.expiresAt.toISOString(), extensionCount: survey.extensionCount };
 }
 
 /**

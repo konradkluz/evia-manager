@@ -123,8 +123,9 @@ export function WorkOrderTable({
     const survey = item.siteSurvey ?? null;
     const rejected = isRejectedSurvey(item);
     const customer = item.customer;
-    // A site survey has no customer and, in the list, no address (the details show it; flows/17 W-10, decision 10).
-    const site = survey === null ? item.site : null;
+    // A site survey has no customer; its location is shown like that of an order (EVM-154; flows/17 W-10). The API leaves it out when
+    // the role does not see it or it is gone.
+    const site = item.site;
     // "Klient usunięty" carries nothing else: no identifier, no name (TM-18); a `null` customer is an order without one.
     const customerText =
       survey !== null
@@ -142,7 +143,7 @@ export function WorkOrderTable({
       created,
     });
     // What the order waits for and the due date join the name of the row only when there is something to say.
-    // A survey has no stages and no instalments: its name says the mark, that it has no customer and the deadline (never the address or the phone).
+    // A survey has no stages and no instalments: its name says the mark, that it has no customer, the location and the deadline (never the phone).
     const extra =
       survey === null
         ? [waitingRowText(t, item.waiting), dueRowText(t, item), payments ? paymentRowText(t, item.payment) : undefined].filter(
@@ -206,7 +207,7 @@ export function WorkOrderTable({
           {siteText === undefined ? null : <span className="wide:hidden wrap-anywhere text-text-secondary">{siteText}</span>}
         </span>,
         <span key="site" className="flex flex-col wrap-anywhere">
-          {survey !== null ? null : site === undefined || site === null ? (
+          {site === undefined || site === null ? (
             <Missing label={t('workOrders.table.noLocation')} />
           ) : (
             <>

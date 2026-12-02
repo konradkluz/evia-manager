@@ -110,7 +110,7 @@ Gdy w trakcie wpisywania wylogujesz się albo zamkniesz kartę, wpisane dane zni
 
 **Wizja lokalna — oględziny przed ofertą**
 
-Wizja lokalna to zlecenie bez klienta: zapisujesz tylko adres (i telefon zamawiającego, jeśli go poda), robisz zdjęcia i filmy, a klienta przypisuje biuro, gdy klient przyjmie ofertę. Wizja ma zwykły numer (np. ZL-2026-0001) i oznaczenie „Wizja lokalna”. Adres widać tylko w szczegółach wizji. Wizję bez klienta usuwamy trwale najpóźniej po 90 dniach od jej zapisania w systemie, a odrzuconą — po 14 dniach. Dopóki automatyczne usuwanie nie zostanie włączone, Administrator robi to ręcznie; potem robi to system.
+Wizja lokalna to zlecenie bez klienta: zapisujesz tylko adres (i telefon zamawiającego, jeśli go poda), robisz zdjęcia i filmy, a klienta przypisuje biuro, gdy klient przyjmie ofertę. Wizja ma zwykły numer (np. ZL-2026-0001) i oznaczenie „Wizja lokalna”. W panelu adres (miasto, ulicę i numer budynku) widać na liście zleceń i w wyszukiwaniu, a pełny adres i telefon zamawiającego — w szczegółach wizji; w aplikacji na telefonie adres jest tylko w szczegółach. Wizję bez klienta usuwamy trwale najpóźniej po 90 dniach od jej zapisania w systemie, a odrzuconą — po 14 dniach. Dopóki automatyczne usuwanie nie zostanie włączone, Administrator robi to ręcznie; potem robi to system.
 
 **Na razie tylko wizje testowe.** Dopóki Administrator nie ogłosi, że wolno zakładać wizje u klientów, zakładamy wyłącznie wizje testowe: adres własny albo biura (za zgodą osoby, której dotyczy), zdjęcia i filmy bez osób, tablic rejestracyjnych, tabliczek z nazwiskami i dokumentów, puste pole „Telefon zamawiającego”. Wizję u prawdziwego klienta założoną przez pomyłkę zgłoś Administratorowi tego samego dnia — usunie ją.
 
