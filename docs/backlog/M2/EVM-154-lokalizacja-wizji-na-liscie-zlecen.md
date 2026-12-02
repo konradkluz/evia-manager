@@ -4,7 +4,7 @@ title: "Lista zleceń w panelu: lokalizacja otwartej wizji lokalnej"
 type: story
 milestone: M2
 epic: E15 Wizja lokalna
-status: in-review
+status: done
 priority: P2
 path: pelna             # dane osobowe (adres) w nowym miejscu, zmiana przyjętej kontroli (TM-150)
 owner: backend-developer
@@ -92,3 +92,4 @@ Konsultacja `security-engineer` 2026-12-01: brak blokera, wszystkie ryzyka Low.
 - 2026-12-02 — poprawka CI PR #176 (devops-engineer): OSV GHSA-37g9-w4hg-h9qr — nadpisania `ws` 7.5.13 → 7.5.14 i 8.22.0 → 8.23.1 (osobny commit, tylko narzędzia deweloperskie aplikacji mobilnej); `backend-install` i `node tools/scan/cli.mjs security` zielone
 - 2026-12-02 — poprawka CI PR #176, `images-scan` (devops-engineer, wybór Konrada): `evia-web` — etap `apk-fix` w Dockerfile (libssl3/libcrypto3 3.5.10-r0, busybox/busybox-binsh/ssl_client 1.37.0-r32; CVE-2026-124709, CVE-2026-107494, CVE-2026-140044), `infra-caddy` — 7 wyjątków w `.trivyignore.yaml` do 2026-12-16 oraz aktualizacja RR-105 (do przeglądu security-engineer i akceptacji Konrada); digest caddy w `infra-images.json` bez zmian; CHANGELOG
 - 2026-12-02 — Konrad akceptuje rozszerzony wyjątek RR-105 (d): trzy CVE Alpine w pobieranym `infra-caddy` do 2026-12-16; wpis w `threat-model.md`
+- 2026-12-02 — PR #176 scalony przez Konrada (squash `b058f4b4`) przy zielonym `ci-gate` przebiegu `pull_request` dla `6f995ed0`; `status: done`
